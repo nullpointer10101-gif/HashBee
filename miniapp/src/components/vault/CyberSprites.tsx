@@ -92,6 +92,36 @@ interface TierVisualConfig {
 }
 
 const TIER_CONFIGS: Record<SafecrackerId, TierVisualConfig> = {
+  overlord_50: {
+    mineImageSrc: '/assets/aistudio/image_91ed81c2.png',
+    speedMultiplier: 2.8,
+    goldCount: 8,
+    sparkCount: 16,
+    glowColor: 'rgba(245, 158, 11, 0.95)',
+    sparkColors: ['#fbbf24', '#f59e0b', '#fef08a'],
+    mineScale: 1.08,
+    minerScale: 1.05,
+  },
+  commander_30: {
+    mineImageSrc: '/assets/aistudio/image_9a72a619.png',
+    speedMultiplier: 2.4,
+    goldCount: 7,
+    sparkCount: 14,
+    glowColor: 'rgba(6, 182, 212, 0.9)',
+    sparkColors: ['#22d3ee', '#06b6d4', '#38bdf8'],
+    mineScale: 1.06,
+    minerScale: 1.02,
+  },
+  infiltrator_20: {
+    mineImageSrc: '/assets/aistudio/image_e88ff4fc.png',
+    speedMultiplier: 2.0,
+    goldCount: 6,
+    sparkCount: 12,
+    glowColor: 'rgba(16, 185, 129, 0.85)',
+    sparkColors: ['#34d399', '#10b981', '#6ee7b7'],
+    mineScale: 1.05,
+    minerScale: 1.0,
+  },
   rookie: {
     // 1st Image: Wooden Timber Mine (5,000/day · ≈ $0.05/day · $0.50)
     mineImageSrc: '/assets/aistudio/image_6553642b.png',

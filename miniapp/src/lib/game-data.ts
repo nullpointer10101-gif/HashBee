@@ -1,6 +1,13 @@
 export type TabId = 'vault' | 'market' | 'tasks' | 'wallet' | 'syndicate';
 
-export type SafecrackerId = 'rookie' | 'specialist' | 'infiltrator' | 'boss';
+export type SafecrackerId =
+  | 'overlord_50'
+  | 'commander_30'
+  | 'infiltrator_20'
+  | 'boss'
+  | 'infiltrator'
+  | 'specialist'
+  | 'rookie';
 
 export interface SafecrackerUnit {
   id: SafecrackerId;
@@ -66,26 +73,52 @@ export interface AffiliateMember {
 
 export const SAFECRACKERS: SafecrackerUnit[] = [
   {
-    id: 'rookie',
-    name: 'Lockpick Rookie',
-    roleTitle: 'Sub-dermal bypass & pin tumbler specialist',
-    roiBadge: '10%/day',
-    goldPerDay: 5000,
-    usdPerDay: 0.05,
-    priceUsd: 0.50,
-    powerPerDay: 5000,
-    accentColor: '#fbbf24',
+    id: 'overlord_50',
+    name: 'Apex Vault Overlord',
+    roleTitle: 'Autonomous quantum cipher drill & massive gold extractor',
+    roiBadge: '👑 20%/day',
+    isHot: true,
+    goldPerDay: 1000000,
+    usdPerDay: 10.00,
+    priceUsd: 50.00,
+    powerPerDay: 1000000,
+    accentColor: '#f59e0b',
   },
   {
-    id: 'specialist',
-    name: 'Drill Specialist',
-    roleTitle: 'Thermal plasma lance & titanium core cutter',
-    roiBadge: '10%/day',
-    goldPerDay: 10000,
-    usdPerDay: 0.10,
-    priceUsd: 1.00,
-    powerPerDay: 10000,
+    id: 'commander_30',
+    name: 'Cyber Heist Commander',
+    roleTitle: 'Multi-vector plasma core demolition & heavy vault drill',
+    roiBadge: '🔥 20%/day',
+    isHot: true,
+    goldPerDay: 600000,
+    usdPerDay: 6.00,
+    priceUsd: 30.00,
+    powerPerDay: 600000,
     accentColor: '#06b6d4',
+  },
+  {
+    id: 'infiltrator_20',
+    name: 'Shadow Infiltrator',
+    roleTitle: 'Stealth kinetic lockpick & high-frequency siphon',
+    roiBadge: '⚡ 20%/day',
+    isHot: true,
+    goldPerDay: 400000,
+    usdPerDay: 4.00,
+    priceUsd: 20.00,
+    powerPerDay: 400000,
+    accentColor: '#10b981',
+  },
+  {
+    id: 'boss',
+    name: 'Master Vault Boss',
+    roleTitle: 'Quantum cipher decryptor & syndicate commander',
+    roiBadge: '💎 12%/day',
+    isHot: false,
+    goldPerDay: 60000,
+    usdPerDay: 0.60,
+    priceUsd: 5.00,
+    powerPerDay: 60000,
+    accentColor: '#f59e0b',
   },
   {
     id: 'infiltrator',
@@ -99,16 +132,26 @@ export const SAFECRACKERS: SafecrackerUnit[] = [
     accentColor: '#10b981',
   },
   {
-    id: 'boss',
-    name: 'Master Vault Boss',
-    roleTitle: 'Quantum cipher decryptor & syndicate commander',
-    roiBadge: '🔥 12%/day',
-    isHot: true,
-    goldPerDay: 60000,
-    usdPerDay: 0.60,
-    priceUsd: 5.00,
-    powerPerDay: 60000,
-    accentColor: '#f59e0b',
+    id: 'specialist',
+    name: 'Drill Specialist',
+    roleTitle: 'Thermal plasma lance & titanium core cutter',
+    roiBadge: '10%/day',
+    goldPerDay: 10000,
+    usdPerDay: 0.10,
+    priceUsd: 1.00,
+    powerPerDay: 10000,
+    accentColor: '#06b6d4',
+  },
+  {
+    id: 'rookie',
+    name: 'Lockpick Rookie',
+    roleTitle: 'Sub-dermal bypass & pin tumbler specialist',
+    roiBadge: '10%/day',
+    goldPerDay: 5000,
+    usdPerDay: 0.05,
+    priceUsd: 0.50,
+    powerPerDay: 5000,
+    accentColor: '#fbbf24',
   },
 ];
 

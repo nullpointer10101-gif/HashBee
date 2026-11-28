@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -24,27 +25,47 @@ func NewVaultService(db *pgxpool.Pool, settings *SettingsService) *VaultService 
 	}
 }
 
-// Crew catalog definitions matching Henfinity mechanics
+// Crew catalog definitions matching Henfinity mechanics (Ordered high packages to low)
 var StandardCrewCatalog = []models.CrewCatalogItem{
 	{
-		ID:            "lockpick_rookie",
-		Name:          "Lockpick Rookie",
-		DailyGoldRate: 5000,
-		DailyUSD:      0.05,
-		CostUSD:       0.50,
-		RoiDailyPct:   "10%/day",
-		Badge:         "10%/day",
-		Icon:          "🥷",
+		ID:            "overlord_50",
+		Name:          "Apex Vault Overlord",
+		DailyGoldRate: 1000000,
+		DailyUSD:      10.00,
+		CostUSD:       50.00,
+		RoiDailyPct:   "20%/day",
+		Badge:         "👑 20%/day",
+		Icon:          "👑",
 	},
 	{
-		ID:            "drill_specialist",
-		Name:          "Drill Specialist",
-		DailyGoldRate: 10000,
-		DailyUSD:      0.10,
-		CostUSD:       1.00,
-		RoiDailyPct:   "10%/day",
-		Badge:         "10%/day",
+		ID:            "commander_30",
+		Name:          "Cyber Heist Commander",
+		DailyGoldRate: 600000,
+		DailyUSD:      6.00,
+		CostUSD:       30.00,
+		RoiDailyPct:   "20%/day",
+		Badge:         "🔥 20%/day",
 		Icon:          "🤖",
+	},
+	{
+		ID:            "infiltrator_20",
+		Name:          "Shadow Infiltrator",
+		DailyGoldRate: 400000,
+		DailyUSD:      4.00,
+		CostUSD:       20.00,
+		RoiDailyPct:   "20%/day",
+		Badge:         "⚡ 20%/day",
+		Icon:          "⚡",
+	},
+	{
+		ID:            "master_vault_boss",
+		Name:          "Master Vault Boss",
+		DailyGoldRate: 60000,
+		DailyUSD:      0.60,
+		CostUSD:       5.00,
+		RoiDailyPct:   "12%/day",
+		Badge:         "💎 12%/day",
+		Icon:          "👑",
 	},
 	{
 		ID:            "cyber_infiltrator",
@@ -57,14 +78,24 @@ var StandardCrewCatalog = []models.CrewCatalogItem{
 		Icon:          "⚡",
 	},
 	{
-		ID:            "master_vault_boss",
-		Name:          "Master Vault Boss",
-		DailyGoldRate: 60000,
-		DailyUSD:      0.60,
-		CostUSD:       5.00,
-		RoiDailyPct:   "12%/day",
-		Badge:         "🔥 12%/day",
-		Icon:          "👑",
+		ID:            "drill_specialist",
+		Name:          "Drill Specialist",
+		DailyGoldRate: 10000,
+		DailyUSD:      0.10,
+		CostUSD:       1.00,
+		RoiDailyPct:   "10%/day",
+		Badge:         "10%/day",
+		Icon:          "🤖",
+	},
+	{
+		ID:            "lockpick_rookie",
+		Name:          "Lockpick Rookie",
+		DailyGoldRate: 5000,
+		DailyUSD:      0.05,
+		CostUSD:       0.50,
+		RoiDailyPct:   "10%/day",
+		Badge:         "10%/day",
+		Icon:          "🥷",
 	},
 }
 
@@ -377,10 +408,12 @@ func (s *VaultService) SmeltGold(ctx context.Context, userID uuid.UUID) (float64
 
 // BuyCrew purchases a Safecracker worker and pays 10% cut + $0.02 first-hire bounty to referrer
 func (s *VaultService) BuyCrew(ctx context.Context, userID uuid.UUID, crewType string) (*models.UserCrew, float64, error) {
-	// Find item in catalog
+	// Find item in catalog (exact ID or alias match)
 	var selected *models.CrewCatalogItem
+	targetType := strings.ToLower(crewType)
 	for _, item := range StandardCrewCatalog {
-		if item.ID == crewType {
+		itemID := strings.ToLower(item.ID)
+		if itemID == targetType || strings.Contains(itemID, targetType) || strings.Contains(targetType, itemID) {
 			selected = &item
 			break
 		}

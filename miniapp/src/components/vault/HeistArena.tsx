@@ -118,11 +118,7 @@ export default function HeistArena({
 
   const isPowerOnline = powerKwh > 0;
 
-  const totalCrew =
-    (crewCounts.rookie || 0) +
-    (crewCounts.specialist || 0) +
-    (crewCounts.infiltrator || 0) +
-    (crewCounts.boss || 0);
+  const totalCrew = Object.values(crewCounts).reduce((a, b) => a + (b || 0), 0);
 
   useEffect(() => {
     const bgCanvas = bgCanvasRef.current;

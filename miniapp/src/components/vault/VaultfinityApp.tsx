@@ -62,10 +62,13 @@ export default function VaultfinityApp() {
 
   // Initial Owned Crew: 1 Starter Lockpick Rookie (5,000/day)
   const [crewCounts, setCrewCounts] = useState<Record<SafecrackerId, number>>({
-    rookie: 1,
-    specialist: 0,
-    infiltrator: 0,
+    overlord_50: 0,
+    commander_30: 0,
+    infiltrator_20: 0,
     boss: 0,
+    infiltrator: 0,
+    specialist: 0,
+    rookie: 1,
   });
 
   // 7-Day Daily Generator Streak & 24h Cooldown
@@ -130,15 +133,34 @@ export default function VaultfinityApp() {
         if (status.energy_kwh !== undefined) setPowerKwh(status.energy_kwh);
 
         if (status.crew && Array.isArray(status.crew)) {
-          const newCounts: Record<SafecrackerId, number> = { rookie: 0, specialist: 0, infiltrator: 0, boss: 0 };
+          const newCounts: Record<SafecrackerId, number> = {
+            overlord_50: 0,
+            commander_30: 0,
+            infiltrator_20: 0,
+            boss: 0,
+            infiltrator: 0,
+            specialist: 0,
+            rookie: 0,
+          };
           status.crew.forEach((c) => {
             const t = c.crew_type.toLowerCase();
-            if (t.includes('rookie')) newCounts.rookie = c.count;
-            else if (t.includes('specialist')) newCounts.specialist = c.count;
-            else if (t.includes('infiltrator')) newCounts.infiltrator = c.count;
+            if (t.includes('overlord') || t === 'overlord_50') newCounts.overlord_50 = c.count;
+            else if (t.includes('commander') || t === 'commander_30') newCounts.commander_30 = c.count;
+            else if (t.includes('shadow') || t === 'infiltrator_20') newCounts.infiltrator_20 = c.count;
             else if (t.includes('boss')) newCounts.boss = c.count;
+            else if (t.includes('infiltrator')) newCounts.infiltrator = c.count;
+            else if (t.includes('specialist')) newCounts.specialist = c.count;
+            else if (t.includes('rookie')) newCounts.rookie = c.count;
           });
-          if (newCounts.rookie === 0 && newCounts.specialist === 0 && newCounts.infiltrator === 0 && newCounts.boss === 0) {
+          if (
+            newCounts.overlord_50 === 0 &&
+            newCounts.commander_30 === 0 &&
+            newCounts.infiltrator_20 === 0 &&
+            newCounts.boss === 0 &&
+            newCounts.infiltrator === 0 &&
+            newCounts.specialist === 0 &&
+            newCounts.rookie === 0
+          ) {
             newCounts.rookie = 1;
           }
           setCrewCounts(newCounts);
