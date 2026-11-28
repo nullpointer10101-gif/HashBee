@@ -115,21 +115,18 @@ export default function BlackMarketTab({
                   </div>
 
                   {/* Unit Title & Yield Info */}
-                  <div className="text-center space-y-1 mb-3">
-                    <h3 className="text-sm font-extrabold text-white truncate">
+                  <div className="text-center space-y-1.5 mb-3 px-0.5">
+                    <h3 className="text-xs sm:text-sm font-extrabold text-white truncate">
                       {unit.name}
                     </h3>
-                    <div
-                      className="text-xs font-bold text-[#f1f5f9] tabular-nums"
-                      style={{ fontFamily: 'var(--font-mono), monospace' }}
-                    >
-                      🪙 {unit.goldPerDay.toLocaleString()}/day
+                    <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-black tracking-tight">
+                      <span>+${unit.usdPerDay.toFixed(unit.usdPerDay < 0.1 ? 2 : unit.usdPerDay === 0.275 ? 3 : 2)}/day</span>
                     </div>
                     <div
-                      className="text-[11px] font-medium text-[#94a3b8] tabular-nums"
+                      className="text-[10px] text-[#94a3b8] truncate font-medium tabular-nums"
                       style={{ fontFamily: 'var(--font-mono), monospace' }}
                     >
-                      ≈ ${unit.usdPerDay.toFixed(unit.usdPerDay < 0.1 ? 2 : unit.usdPerDay === 0.275 ? 3 : 2)}/day
+                      🪙 {unit.goldPerDay.toLocaleString()} Gold/day
                     </div>
                   </div>
 
@@ -137,10 +134,10 @@ export default function BlackMarketTab({
                   <motion.button
                     whileTap={{ scale: 0.96 }}
                     onClick={() => onBuySafecracker(unit)}
-                    className="w-full min-h-[44px] py-2.5 rounded-xl bg-gradient-to-r from-[#d97706] via-[#f59e0b] to-[#fbbf24] hover:brightness-110 text-[#0a0d0e] font-extrabold text-sm shadow-[0_4px_12px_rgba(245,158,11,0.25)] transition-all cursor-pointer tabular-nums"
+                    className="w-full min-h-[42px] py-2 px-1 rounded-xl bg-gradient-to-r from-[#d97706] via-[#f59e0b] to-[#fbbf24] hover:brightness-110 text-[#0a0d0e] font-black text-xs uppercase tracking-wider shadow-[0_4px_12px_rgba(245,158,11,0.25)] transition-all cursor-pointer flex items-center justify-center gap-1"
                     style={{ fontFamily: 'var(--font-mono), monospace' }}
                   >
-                    ${unit.priceUsd.toFixed(2)}
+                    <span>Hire • ${unit.priceUsd.toFixed(2)}</span>
                   </motion.button>
                 </div>
               );

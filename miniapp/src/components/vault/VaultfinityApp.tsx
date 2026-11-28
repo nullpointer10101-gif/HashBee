@@ -658,7 +658,7 @@ export default function VaultfinityApp() {
                 className="text-xs font-extrabold tabular-nums tracking-tight"
                 style={{ fontFamily: 'var(--font-mono), monospace' }}
               >
-                ${usdBalance.toFixed(4)}
+                ${usdBalance >= 10 ? usdBalance.toFixed(2) : usdBalance.toFixed(3)}
               </span>
               <button
                 type="button"
