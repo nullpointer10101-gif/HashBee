@@ -445,6 +445,38 @@ export default function WalletTab({
         </div>
       )}
 
+      {/* 24/7 VIP Direct Support Banner */}
+      <a
+        href="https://t.me/bonkcs99"
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={(e) => {
+          e.preventDefault();
+          if (typeof window !== 'undefined' && window.Telegram?.WebApp?.openTelegramLink) {
+            window.Telegram.WebApp.openTelegramLink('https://t.me/bonkcs99');
+          } else {
+            window.open('https://t.me/bonkcs99', '_blank');
+          }
+        }}
+        className="w-full flex items-center justify-between p-3.5 rounded-2xl bg-gradient-to-r from-[#10b981]/15 to-[#06b6d4]/10 border border-[#10b981]/30 hover:border-[#10b981]/60 transition-all cursor-pointer group"
+      >
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-[#10b981]/20 border border-[#10b981]/40 flex items-center justify-center text-lg">
+            💬
+          </div>
+          <div className="text-left">
+            <div className="text-xs font-black text-white flex items-center gap-1.5">
+              24/7 VIP Support
+              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[#10b981]/20 text-[#10b981] font-bold">ONLINE</span>
+            </div>
+            <div className="text-[11px] text-[#94a3b8]">1-Click Direct Chat with @bonkcs99</div>
+          </div>
+        </div>
+        <div className="text-xs font-black text-[#10b981] group-hover:translate-x-0.5 transition-transform">
+          Chat ➔
+        </div>
+      </a>
+
       {/* 4. Recent Transactions Table (History) */}
       <div className="rounded-2xl bg-[#13191b] border border-[#1e292d] p-4 space-y-3">
         <h3 className="text-sm font-extrabold text-white">History</h3>

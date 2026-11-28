@@ -630,6 +630,29 @@ export default function TasksTab({ onShowToast, onRefreshUser }: TasksTabProps) 
                     </>
                   )}
                 </button>
+
+                {/* 1-Click VIP Support for Promoters */}
+                <div className="text-center pt-2">
+                  <span className="text-[11px] text-[#94a3b8]">
+                    Need custom promotion volume or fast assistance?{' '}
+                    <a
+                      href="https://t.me/bonkcs99"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        if (typeof window !== 'undefined' && window.Telegram?.WebApp?.openTelegramLink) {
+                          window.Telegram.WebApp.openTelegramLink('https://t.me/bonkcs99');
+                        } else {
+                          window.open('https://t.me/bonkcs99', '_blank');
+                        }
+                      }}
+                      className="text-[#10b981] font-bold underline hover:text-[#34d399] cursor-pointer"
+                    >
+                      Contact @bonkcs99
+                    </a>
+                  </span>
+                </div>
               </form>
             </motion.div>
           )}

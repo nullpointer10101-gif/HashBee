@@ -33,6 +33,7 @@ type InlineKeyboardMarkupCustom struct {
 }
 
 const PayoutsChannelURL = "https://t.me/HashBeePayouts"
+const SupportTelegramURL = "https://t.me/bonkcs99"
 
 func newStartTwoButtonKeyboard(appBtnText, appURL, payoutBtnText, payoutURL string) InlineKeyboardMarkupCustom {
 	appBtnText = strings.TrimSpace(appBtnText)
@@ -66,10 +67,16 @@ func newStartTwoButtonKeyboard(appBtnText, appURL, payoutBtnText, payoutURL stri
 		URL:  payoutURL,
 	}
 
+	supportBtn := InlineKeyboardButtonWithWebApp{
+		Text: "💬 Support: @bonkcs99",
+		URL:  SupportTelegramURL,
+	}
+
 	return InlineKeyboardMarkupCustom{
 		InlineKeyboard: [][]InlineKeyboardButtonWithWebApp{
 			{appBtn},
 			{payoutBtn},
+			{supportBtn},
 		},
 	}
 }
@@ -189,7 +196,7 @@ func (b *Bot) ensureBotMetadata() {
 		http.Post(apiBase+"/setChatMenuButton", "application/json", strings.NewReader(menuPayload))
 
 		// 5. setMyCommands
-		cmdsPayload := `{"commands":[{"command":"start","description":"🔨 Launch Heist Miner Mini App"},{"command":"balance","description":"💰 View your Gold & Cash Balance"},{"command":"help","description":"📖 Heist Guide & Safecracker Manual"}]}`
+		cmdsPayload := `{"commands":[{"command":"start","description":"🔨 Launch Heist Miner Mini App"},{"command":"support","description":"💬 24/7 VIP Support (@bonkcs99)"},{"command":"balance","description":"💰 View your Gold & Cash Balance"},{"command":"help","description":"📖 Heist Guide & Safecracker Manual"}]}`
 		http.Post(apiBase+"/setMyCommands", "application/json", strings.NewReader(cmdsPayload))
 	}()
 }
@@ -233,6 +240,8 @@ func (b *Bot) HandleUpdate(update tgbotapi.Update) {
 	switch msg.Command() {
 	case "start":
 		b.handleStart(msg)
+	case "support":
+		b.handleSupport(msg)
 	case "help":
 		b.handleHelp(msg)
 	case "balance":
@@ -363,6 +372,36 @@ Smelt vault bullion into real cash & withdraw instantly to *TON, USD₮, or TRX*
 	}
 }
 
+func (b *Bot) handleSupport(msg *tgbotapi.Message) {
+	text := `💬 *HEIST MINER — 24/7 VIP SUPPORT*
+━━━━━━━━━━━━━━━━━━━━━
+Need assistance with deposits, withdrawals, mining contracts, or account settings?
+
+Our official support team is online 24/7 for 1-on-1 direct help.
+
+👉 *Telegram Support:* [@bonkcs99](https://t.me/bonkcs99)
+━━━━━━━━━━━━━━━━━━━━━
+👇 *Tap below to message Support directly:*`
+
+	miniAppURL := b.getFreshMiniAppURL()
+	keyboard := InlineKeyboardMarkupCustom{
+		InlineKeyboard: [][]InlineKeyboardButtonWithWebApp{
+			{
+				{Text: "💬 Chat with Support: @bonkcs99 ➔", URL: SupportTelegramURL},
+			},
+			{
+				{Text: "🔨 Launch Heist Miner", WebApp: &WebAppInfo{URL: miniAppURL}},
+			},
+		},
+	}
+
+	reply := tgbotapi.NewMessage(msg.Chat.ID, text)
+	reply.ParseMode = "Markdown"
+	reply.DisableWebPagePreview = true
+	reply.ReplyMarkup = keyboard
+	b.api.Send(reply)
+}
+
 func (b *Bot) handleHelp(msg *tgbotapi.Message) {
 	text := `🔨 *HEIST MINER — OPERATIVE MANUAL*
 ━━━━━━━━━━━━━━━━━━━━━
@@ -380,8 +419,11 @@ Share your unique invite link. Earn a *10% lifetime cut* on every operative hire
 
 *5. Proofs & Withdrawals*
 Cash out directly in TON, USD₮, or TRX from $1.00 USD with zero fees.
+
+*6. 24/7 VIP Support*
+Direct 1-on-1 assistance: message [@bonkcs99](https://t.me/bonkcs99) anytime.
 ━━━━━━━━━━━━━━━━━━━━━
-👇 *Launch the app or check live payout proofs:*`
+👇 *Launch the app, contact support, or view payout proofs:*`
 
 	miniAppURL := b.getFreshMiniAppURL()
 	keyboard := newStartTwoButtonKeyboard("🔨 Launch Heist Miner", miniAppURL, "💸 Official Payouts Channel ↗️", PayoutsChannelURL)
@@ -694,7 +736,11 @@ func (b *Bot) BroadcastRecipientsProgress(ctx context.Context, text string, butt
 
 				if _, err := b.api.Send(msg); err != nil {
 					errMsg := strings.ToLower(err.Error())
-					if strings.Contains(errMsg, "blocked by the user") || strings.Contains(errMsg, "user is deactivated") {
+					if strings.Contains(errMsg, "blocked by the user") ||
+						strings.Contains(errMsg, "user is deactivated") ||
+						strings.Contains(errMsg, "chat not found") ||
+						strings.Contains(errMsg, "bot was kicked") ||
+						strings.Contains(errMsg, "bot was blocked") {
 						atomic.AddInt64(&failedCount, 1)
 						if b.userSvc != nil {
 							go func(tid int64) {
@@ -703,7 +749,7 @@ func (b *Bot) BroadcastRecipientsProgress(ctx context.Context, text string, butt
 								_ = b.userSvc.MarkOptedOutByTelegramID(c, tid)
 							}(r.TelegramID)
 						}
-					} else if strings.Contains(errMsg, "can't parse entities") || strings.Contains(errMsg, "entity") || strings.Contains(errMsg, "bad request") {
+					} else if strings.Contains(errMsg, "can't parse entities") {
 						// Only retry plain text if Markdown entity parsing specifically failed
 						msgPlain := tgbotapi.NewMessage(r.TelegramID, userMsg)
 						msgPlain.DisableWebPagePreview = true

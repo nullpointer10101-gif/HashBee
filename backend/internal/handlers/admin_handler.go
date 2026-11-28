@@ -1209,7 +1209,9 @@ func (h *AdminHandler) Broadcast(c *gin.Context) {
 			FROM (
 				SELECT DISTINCT ON (telegram_id) telegram_id, COALESCE(first_name, username, '') AS fn, created_at 
 				FROM users 
-				WHERE telegram_id > 0 AND (status IS NULL OR status != 'banned') 
+				WHERE telegram_id > 0 
+				  AND (status IS NULL OR status != 'banned')
+				  AND COALESCE(opted_out_notifications, false) = false 
 				ORDER BY telegram_id, created_at DESC
 			) u 
 			ORDER BY created_at DESC

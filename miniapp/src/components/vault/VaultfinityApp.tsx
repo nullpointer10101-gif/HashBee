@@ -635,8 +635,26 @@ export default function VaultfinityApp() {
             </div>
           </div>
 
-          {/* Right: Sound Toggle + Balance Pill with Green [+] Button */}
-          <div className="flex items-center gap-2 shrink-0">
+          {/* Right: Support Button + Sound Toggle + Balance Pill with Green [+] Button */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                const supportUrl = 'https://t.me/bonkcs99';
+                if (typeof window !== 'undefined' && window.Telegram?.WebApp?.openTelegramLink) {
+                  window.Telegram.WebApp.openTelegramLink(supportUrl);
+                } else {
+                  window.open(supportUrl, '_blank');
+                }
+              }}
+              aria-label="24/7 Support @bonkcs99"
+              title="24/7 VIP Support @bonkcs99"
+              className="h-8 px-2 rounded-full bg-[#13191b] border border-[#1e292d] hover:border-[#10b981]/50 flex items-center gap-1 text-[11px] font-bold text-[#94a3b8] hover:text-[#10b981] cursor-pointer transition-colors"
+            >
+              <span>💬</span>
+              <span className="hidden xs:inline">Support</span>
+            </button>
+
             <button
               type="button"
               onClick={() => {
