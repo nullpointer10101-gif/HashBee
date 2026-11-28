@@ -1459,7 +1459,7 @@ Operatives worldwide are cracking the cyber vaults non-stop:
 👇 *Launch Heist Miner & claim your share:*`,
 		ButtonText: "🔨 🪄 Enter The Vault Now ➔ 🚀",
 		ButtonURL:  "https://miniapp-five-topaz.vercel.app",
-	}
+	},
 }
 
 // GET /api/admin/auto-broadcast - Get automated broadcast configuration
