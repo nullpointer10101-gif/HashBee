@@ -99,15 +99,8 @@ func (s *CampaignService) CreateCampaign(ctx context.Context, ownerID uuid.UUID,
 	}
 	defer tx.Rollback(ctx)
 
+	// External wallet payment only — task is strictly listed only after blockchain payment
 	status := "waiting_for_payment"
-	if req.PayWithBalance {
-		var userBalance float64
-		err = tx.QueryRow(ctx, `SELECT honey_balance FROM users WHERE id = $1 FOR UPDATE`, ownerID).Scan(&userBalance)
-		if err == nil && userBalance >= totalCostGRAM {
-			_, _ = tx.Exec(ctx, `UPDATE users SET honey_balance = honey_balance - $1 WHERE id = $2`, totalCostGRAM, ownerID)
-			status = "active"
-		}
-	}
 
 	campaign := &models.Campaign{
 		ID:               uuid.New(),

@@ -267,9 +267,9 @@ func (h *UserHandler) GetAdStatus(c *gin.Context) {
 		"watched_today": watched,
 		"daily_limit":   limit,
 		"remaining":     rem,
-		"gold_reward":   500,
-		"kwh_reward":    2000,
-		"ghs_reward":    0.5,
+		"gold_reward":   50,
+		"kwh_reward":    250,
+		"ghs_reward":    0.05,
 	})
 }
 

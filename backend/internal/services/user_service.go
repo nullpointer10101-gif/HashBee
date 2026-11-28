@@ -511,7 +511,7 @@ func (s *UserService) RewardAdWatch(ctx context.Context, userID uuid.UUID, provi
 		return 0, 0, fmt.Errorf("daily ad watch limit reached (25/25 watches completed today). Please come back tomorrow!")
 	}
 
-	powerGained := 0.5 // +0.5 GHS per watch
+	powerGained := 0.05 // +0.05 GHS per watch (reduced sustainable rate)
 
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
@@ -527,8 +527,8 @@ func (s *UserService) RewardAdWatch(ctx context.Context, userID uuid.UUID, provi
 
 	newBP := currentBP + powerGained
 
-	// Update user BP, energy (+2,000 kWh) and gold (+500 Gold)
-	_, err = tx.Exec(ctx, `UPDATE users SET bp = $1, energy_kwh = COALESCE(energy_kwh, 0) + 2000, gold_stash = COALESCE(gold_stash, 0) + 500, updated_at = NOW() WHERE id = $2`, newBP, userID)
+	// Update user BP (+0.05 GHS), energy (+250 kWh) and gold (+50 Gold)
+	_, err = tx.Exec(ctx, `UPDATE users SET bp = $1, energy_kwh = COALESCE(energy_kwh, 0) + 250, gold_stash = COALESCE(gold_stash, 0) + 50, updated_at = NOW() WHERE id = $2`, newBP, userID)
 	if err != nil {
 		return 0, 0, err
 	}

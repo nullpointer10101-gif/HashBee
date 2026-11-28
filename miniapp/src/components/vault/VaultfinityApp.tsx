@@ -765,83 +765,83 @@ export default function VaultfinityApp() {
           </AnimatePresence>
         </main>
 
-        {/* 3. Fixed 5-Tab Bottom Navigation Bar */}
+        {/* 3. Fixed 5-Tab Bottom Navigation Bar (Ultra-responsive for all device widths) */}
         <nav
           aria-label="Primary bottom navigation"
-          className="shrink-0 h-[68px] px-1.5 bg-[#0e1315]/95 backdrop-blur-md border-t border-[#1e292d] grid grid-cols-5 items-center gap-1 z-30"
+          className="shrink-0 h-[64px] sm:h-[68px] px-1 sm:px-1.5 bg-[#0e1315]/95 backdrop-blur-md border-t border-[#1e292d] grid grid-cols-5 items-center gap-0.5 sm:gap-1 z-30"
         >
           <button
             type="button"
             onClick={() => handleTabSwitch('vault')}
-            className={`h-[54px] rounded-2xl flex flex-col items-center justify-center transition-all cursor-pointer ${
+            className={`h-[50px] sm:h-[54px] rounded-xl flex flex-col items-center justify-center transition-all cursor-pointer min-w-0 px-0.5 ${
               activeTab === 'vault'
                 ? 'bg-[#f59e0b]/15 border border-[#f59e0b]/35 text-[#fbbf24]'
                 : 'text-[#94a3b8] hover:text-white'
             }`}
           >
-            <Landmark className="w-5 h-5" />
-            <span className="text-[10px] font-bold mt-0.5 whitespace-nowrap">
-              🏛️ Vault
+            <Landmark className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+            <span className="text-[9px] sm:text-[10px] font-bold mt-0.5 truncate max-w-full leading-none">
+              Vault
             </span>
           </button>
 
           <button
             type="button"
             onClick={() => handleTabSwitch('market')}
-            className={`h-[54px] rounded-2xl flex flex-col items-center justify-center transition-all cursor-pointer ${
+            className={`h-[50px] sm:h-[54px] rounded-xl flex flex-col items-center justify-center transition-all cursor-pointer min-w-0 px-0.5 ${
               activeTab === 'market'
                 ? 'bg-[#f59e0b]/15 border border-[#f59e0b]/35 text-[#fbbf24]'
                 : 'text-[#94a3b8] hover:text-white'
             }`}
           >
-            <ShoppingCart className="w-5 h-5" />
-            <span className="text-[10px] font-bold mt-0.5 whitespace-nowrap">
-              🛒 Market
+            <ShoppingCart className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+            <span className="text-[9px] sm:text-[10px] font-bold mt-0.5 truncate max-w-full leading-none">
+              Market
             </span>
           </button>
 
           <button
             type="button"
             onClick={() => handleTabSwitch('tasks')}
-            className={`h-[54px] rounded-2xl flex flex-col items-center justify-center transition-all cursor-pointer ${
+            className={`h-[50px] sm:h-[54px] rounded-xl flex flex-col items-center justify-center transition-all cursor-pointer min-w-0 px-0.5 ${
               activeTab === 'tasks'
                 ? 'bg-[#f59e0b]/15 border border-[#f59e0b]/35 text-[#fbbf24]'
                 : 'text-[#94a3b8] hover:text-white'
             }`}
           >
-            <CheckSquare className="w-5 h-5" />
-            <span className="text-[10px] font-bold mt-0.5 whitespace-nowrap">
-              📋 Tasks
+            <CheckSquare className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+            <span className="text-[9px] sm:text-[10px] font-bold mt-0.5 truncate max-w-full leading-none">
+              Tasks
             </span>
           </button>
 
           <button
             type="button"
             onClick={() => handleTabSwitch('wallet')}
-            className={`h-[54px] rounded-2xl flex flex-col items-center justify-center transition-all cursor-pointer ${
+            className={`h-[50px] sm:h-[54px] rounded-xl flex flex-col items-center justify-center transition-all cursor-pointer min-w-0 px-0.5 ${
               activeTab === 'wallet'
                 ? 'bg-[#f59e0b]/15 border border-[#f59e0b]/35 text-[#fbbf24]'
                 : 'text-[#94a3b8] hover:text-white'
             }`}
           >
-            <Wallet className="w-5 h-5" />
-            <span className="text-[10px] font-bold mt-0.5 whitespace-nowrap">
-              💼 Wallet
+            <Wallet className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+            <span className="text-[9px] sm:text-[10px] font-bold mt-0.5 truncate max-w-full leading-none">
+              Wallet
             </span>
           </button>
 
           <button
             type="button"
             onClick={() => handleTabSwitch('syndicate')}
-            className={`h-[54px] rounded-2xl flex flex-col items-center justify-center transition-all cursor-pointer ${
+            className={`h-[50px] sm:h-[54px] rounded-xl flex flex-col items-center justify-center transition-all cursor-pointer min-w-0 px-0.5 ${
               activeTab === 'syndicate'
                 ? 'bg-[#f59e0b]/15 border border-[#f59e0b]/35 text-[#fbbf24]'
                 : 'text-[#94a3b8] hover:text-white'
             }`}
           >
-            <Users className="w-5 h-5" />
-            <span className="text-[10px] font-bold mt-0.5 whitespace-nowrap">
-              👥 Syndicate
+            <Users className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+            <span className="text-[9px] sm:text-[10px] font-bold mt-0.5 truncate max-w-full leading-none">
+              Syndicate
             </span>
           </button>
         </nav>
