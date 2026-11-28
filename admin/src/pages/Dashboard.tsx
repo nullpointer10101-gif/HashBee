@@ -151,6 +151,18 @@ export const Dashboard: React.FC<{ token: string; onLogout: () => void }> = ({ t
   // Broadcast state
   const SPIN_TEMPLATES = [
     {
+      id: 'daily_cash_passive_yield',
+      label: '⚡💎 Daily Cash Yield ➔ Invest & Earn Daily Cash (Min $0.50 Payout)',
+      message: '🔥 *DAILY PASSIVE CASHOUTS: START DRILLING TODAY!* ⚡💰\n━━━━━━━━━━━━━━━━━━━━━\nHey {name}, your cyber mining rigs are ready to generate daily cash:\n\n📈 *DAILY CASH YIELD*: Earn *10% – 15% Daily Returns* on active operatives!\n💵 *MINIMUM CASHOUT*: Withdraw from just *$0.50 USD*!\n⚡ *INSTANT PAYMENTS*: 100% verified settlements in *TON, USD₮ & TRX*\n🛡️ *ZERO FEES*: Instant admin-verified blockchain payouts with 0% cut!\n🎁 *FREE STARTER GIFT*: +$0.50 cash balance & battery pack waiting!\n\n━━━━━━━━━━━━━━━━━━━━━\n👇 *Tap below to activate drills & collect your daily cash:*',
+      button: '💸 Start Earning Daily Cash ➔ 🚀',
+    },
+    {
+      id: 'instant_payout_verified',
+      label: '💸⚡ Fast Admin Cashouts ➔ Min $0.50 • Verified On-Chain',
+      message: '💎 *INSTANT PAYOUT SYSTEM LIVE: WITHDRAW TODAY!* ⚡💸\n━━━━━━━━━━━━━━━━━━━━━\nAll operative withdrawal pipelines are processing at maximum speed:\n\n💰 *LOWEST CASHOUT*: Request payout from just *$0.50 USD*!\n⚡ *ADMIN VERIFIED*: Direct on-chain transfers delivered in minutes\n🚀 *MULTI-CHAIN*: Withdraw instantly in *TON*, *USD₮ (TON)*, or *TRX*\n🔥 *DAILY EXTRACTION*: Re-invest your smelted gold to multiply daily income!\n\n━━━━━━━━━━━━━━━━━━━━━\n👇 *Tap below to open your wallet & request cashout:*',
+      button: '💎 Open Wallet & Cash Out ➔ ⚡',
+    },
+    {
       id: 'vault_gold_smelt',
       label: '🔥 Gold Vein Strike ➔ Smelt Your Vault Ore ({name})',
       message: '🔥 *GOLD VEIN STRIKE: SMELT YOUR VAULT ORE!* 🪙⚡\n\nYour automated safecracker drills struck an ultra-rich gold vein:\n• 🪙 *Gold Stash Waiting*: Convert 1,000+ Gold bars into real USD\n• 💵 *Direct Cashout*: 100,000 Gold = $1.00 USD\n• ⚡ Fast settlements in GRAM, USD₮ & TRX\n• 🛡️ Zero transaction fees\n\n👇 Tap below to smelt your gold into cash:',

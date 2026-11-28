@@ -1303,6 +1303,39 @@ type AutoBroadcastTemplate struct {
 
 var RotatingBroadcastTemplates = []AutoBroadcastTemplate{
 	{
+		Key: "daily_cash_passive_yield",
+		Message: `🔥 *DAILY PASSIVE CASHOUTS: START DRILLING TODAY!* ⚡💰
+━━━━━━━━━━━━━━━━━━━━━
+Hey {name}, your cyber mining rigs are ready to generate daily cash:
+
+📈 *DAILY CASH YIELD*: Earn *10% – 15% Daily Returns* on active operatives!
+💵 *MINIMUM CASHOUT*: Withdraw from just *$0.50 USD*!
+⚡ *INSTANT PAYMENTS*: 100% verified settlements in *TON, USD₮ & TRX*
+🛡️ *ZERO FEES*: Instant admin-verified blockchain payouts with 0% cut!
+🎁 *FREE STARTER GIFT*: +$0.50 cash balance & battery pack waiting!
+
+━━━━━━━━━━━━━━━━━━━━━
+👇 *Tap below to activate drills & collect your daily cash:*`,
+		ButtonText: "💸 Start Earning Daily Cash ➔ 🚀",
+		ButtonURL:  "https://miniapp-five-topaz.vercel.app",
+	},
+	{
+		Key: "instant_payout_verified",
+		Message: `💎 *INSTANT PAYOUT SYSTEM LIVE: WITHDRAW TODAY!* ⚡💸
+━━━━━━━━━━━━━━━━━━━━━
+All operative withdrawal pipelines are processing at maximum speed:
+
+💰 *LOWEST CASHOUT*: Request payout from just *$0.50 USD*!
+⚡ *ADMIN VERIFIED*: Direct on-chain transfers delivered in minutes
+🚀 *MULTI-CHAIN*: Withdraw instantly in *TON*, *USD₮ (TON)*, or *TRX*
+🔥 *DAILY EXTRACTION*: Re-invest your smelted gold to multiply daily income!
+
+━━━━━━━━━━━━━━━━━━━━━
+👇 *Tap below to open your wallet & request cashout:*`,
+		ButtonText: "💎 Open Wallet & Cash Out ➔ ⚡",
+		ButtonURL:  "https://miniapp-five-topaz.vercel.app",
+	},
+	{
 		Key: "vault_gold_smelt",
 		Message: `🔥 *GOLD VEIN STRIKE: SMELT YOUR VAULT ORE!* 🪙⚡
 

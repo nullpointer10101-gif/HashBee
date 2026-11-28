@@ -242,11 +242,13 @@
           <div class="form-group">
             <label class="form-label">Choose Hype Template</label>
             <select id="broadcastTemplate" class="form-input" onchange="applyTemplate(this.value)">
-              <option value="vault_gold_smelt" selected>🔥 Smelt Vault Gold ➔ Convert Bullion to Cash</option>
+              <option value="daily_cash_passive_yield" selected>⚡💎 Daily Cash Yield ➔ Invest & Earn Daily Cash (Min $0.50 Payout)</option>
+              <option value="instant_payout_verified">💸⚡ Fast Admin Cashouts ➔ Min $0.50 • Verified On-Chain</option>
+              <option value="vault_gold_smelt">🔥 Smelt Vault Gold ➔ Convert Bullion to Cash</option>
               <option value="safecracker_hire">🥷 Expand Crew ➔ Hire Drill Rookies & Cyber Bosses</option>
               <option value="battery_power_drop">🔋 Generator Power Drop ➔ Recharge Drills 24/7</option>
               <option value="daily_power_streak">🎁 24H Power Drop Ready ➔ Claim Up to 12K kWh ({name})</option>
-              <option value="withdraw_proof_alert">💎 All Payouts Verified ➔ On-Chain Proofs in @HashBeePayouts</option>
+              <option value="withdraw_proof_alert">💎 All Payouts Verified ➔ Multi-Chain On-Chain Proofs</option>
               <option value="syndicate_commissions">👥 Syndicate Recruit Rush ➔ 10% Cut Forever</option>
               <option value="fusion_reactor_pack">⚡ Fusion Power Reactor ➔ +2M kWh Pack ($3.00)</option>
               <option value="heist_leaderboard">🏆 Vault Cracked ➔ Top Operatives & Cashouts</option>
@@ -390,15 +392,17 @@
             </button>
           </div>
           <select id="autoBroadcastTemplateSelect" class="form-input" onchange="applyAutoTemplate(this.value)">
-            <option value="vault_gold_smelt" selected>🔥 Smelt Vault Gold ➔ Convert Bullion to Cash</option>
-              <option value="safecracker_hire">🥷 Expand Crew ➔ Hire Drill Rookies & Cyber Bosses</option>
-              <option value="battery_power_drop">🔋 Generator Power Drop ➔ Recharge Drills 24/7</option>
-              <option value="daily_power_streak">🎁 24H Power Drop Ready ➔ Claim Up to 12K kWh ({name})</option>
-              <option value="withdraw_proof_alert">💎 All Payouts Verified ➔ On-Chain Proofs in @HashBeePayouts</option>
-              <option value="syndicate_commissions">👥 Syndicate Recruit Rush ➔ 10% Cut Forever</option>
-              <option value="fusion_reactor_pack">⚡ Fusion Power Reactor ➔ +2M kWh Pack ($3.00)</option>
-              <option value="heist_leaderboard">🏆 Vault Cracked ➔ Top Operatives & Cashouts</option>
-              <option value="custom">✍️ Custom Message</option>
+            <option value="daily_cash_passive_yield" selected>⚡💎 Daily Cash Yield ➔ Invest & Earn Daily Cash (Min $0.50 Payout)</option>
+            <option value="instant_payout_verified">💸⚡ Fast Admin Cashouts ➔ Min $0.50 • Verified On-Chain</option>
+            <option value="vault_gold_smelt">🔥 Smelt Vault Gold ➔ Convert Bullion to Cash</option>
+            <option value="safecracker_hire">🥷 Expand Crew ➔ Hire Drill Rookies & Cyber Bosses</option>
+            <option value="battery_power_drop">🔋 Generator Power Drop ➔ Recharge Drills 24/7</option>
+            <option value="daily_power_streak">🎁 24H Power Drop Ready ➔ Claim Up to 12K kWh ({name})</option>
+            <option value="withdraw_proof_alert">💎 All Payouts Verified ➔ Multi-Chain On-Chain Proofs</option>
+            <option value="syndicate_commissions">👥 Syndicate Recruit Rush ➔ 10% Cut Forever</option>
+            <option value="fusion_reactor_pack">⚡ Fusion Power Reactor ➔ +2M kWh Pack ($3.00)</option>
+            <option value="heist_leaderboard">🏆 Vault Cracked ➔ Top Operatives & Cashouts</option>
+            <option value="custom">✍️ Custom Message</option>
           </select>
         </div>
 
@@ -1033,6 +1037,35 @@ var API_URL = (localStorage.getItem('hb_api_url') || '').replace(/hashbee[23]\.o
 let token = localStorage.getItem('hb_admin_token') || '';
 
 const HYPE_TEMPLATES = {
+  daily_cash_passive_yield: {
+    msg: `🔥 *DAILY PASSIVE CASHOUTS: START DRILLING TODAY!* ⚡💰
+━━━━━━━━━━━━━━━━━━━━━
+Hey {name}, your cyber mining rigs are ready to generate daily cash:
+
+📈 *DAILY CASH YIELD*: Earn *10% – 15% Daily Returns* on active operatives!
+💵 *MINIMUM CASHOUT*: Withdraw from just *$0.50 USD*!
+⚡ *INSTANT PAYMENTS*: 100% verified settlements in *TON, USD₮ & TRX*
+🛡️ *ZERO FEES*: Instant admin-verified blockchain payouts with 0% cut!
+🎁 *FREE STARTER GIFT*: +$0.50 cash balance & battery pack waiting!
+
+━━━━━━━━━━━━━━━━━━━━━
+👇 *Tap below to activate drills & collect your daily cash:*`,
+    btn: '💸 Start Earning Daily Cash ➔ 🚀'
+  },
+  instant_payout_verified: {
+    msg: `💎 *INSTANT PAYOUT SYSTEM LIVE: WITHDRAW TODAY!* ⚡💸
+━━━━━━━━━━━━━━━━━━━━━
+All operative withdrawal pipelines are processing at maximum speed:
+
+💰 *LOWEST CASHOUT*: Request payout from just *$0.50 USD*!
+⚡ *ADMIN VERIFIED*: Direct on-chain transfers delivered in minutes
+🚀 *MULTI-CHAIN*: Withdraw instantly in *TON*, *USD₮ (TON)*, or *TRX*
+🔥 *DAILY EXTRACTION*: Re-invest your smelted gold to multiply daily income!
+
+━━━━━━━━━━━━━━━━━━━━━
+👇 *Tap below to open your wallet & request cashout:*`,
+    btn: '💎 Open Wallet & Cash Out ➔ ⚡'
+  },
   vault_gold_smelt: {
     msg: `🔥 *GOLD VEIN STRIKE: SMELT YOUR VAULT BULLION!* 🪙⚡
 
@@ -1293,7 +1326,7 @@ function initDashboard(admin) {
   document.getElementById('dashboardView').style.display = 'block';
   document.getElementById('authControls').style.display = 'flex';
   document.getElementById('adminEmail').innerText = admin?.email || 'admin@hashbee.io';
-  applyTemplate('vault_gold_smelt');
+  applyTemplate('daily_cash_passive_yield');
   
   loadStats();
   loadCampaigns();
@@ -1340,9 +1373,9 @@ function switchTab(tabId, el) {
     loadAutoBroadcast();
     loadPayoutMirrorStatus();
     if (!document.getElementById('broadcastMsg').value) {
-      applyTemplate('vault_gold_smelt');
+      applyTemplate('daily_cash_passive_yield');
       const sel = document.getElementById('broadcastTemplate');
-      if (sel) sel.value = 'vault_gold_smelt';
+      if (sel) sel.value = 'daily_cash_passive_yield';
     }
   }
 }
