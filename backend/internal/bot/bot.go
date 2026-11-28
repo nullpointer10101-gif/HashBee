@@ -68,7 +68,7 @@ func newStartTwoButtonKeyboard(appBtnText, appURL, payoutBtnText, payoutURL stri
 	}
 
 	supportBtn := InlineKeyboardButtonWithWebApp{
-		Text: "💬 Support: @bonkcs99",
+		Text: "💬 🪄 Support: @bonkcs99 💎",
 		URL:  SupportTelegramURL,
 	}
 
@@ -304,16 +304,16 @@ func (b *Bot) SendWelcomeToNewUser(telegramID int64, firstName string, referrerT
 		_, _ = http.Post(reqURL, "application/json", strings.NewReader(payload))
 	}(telegramID, appURLWithRef)
 
-	keyboard := newStartTwoButtonKeyboard("🔨 Launch Heist Miner", appURLWithRef, "💸 Official Payouts Channel ↗️", PayoutsChannelURL)
+	keyboard := newStartTwoButtonKeyboard("🪄 🔨 Launch Heist Miner 🚀", appURLWithRef, "💸 Official Payouts Channel ↗️", PayoutsChannelURL)
 
 	cleanName := cleanMarkdownName(firstName)
-	welcomeText := fmt.Sprintf(`⚡ *HEIST MINER* 🔨💰
+	welcomeText := fmt.Sprintf(`🚀 🪄 🎉 *HEIST MINER* 🔨 💰 💎
 ━━━━━━━━━━━━━━━━━━━━━
-🎉 *Vault Access Granted, %s! Starter Gift Ready:*
+🎉 🪄 *Vault Access Granted, %s! Starter Gift Ready:*
 
-💰 *+$0.50* Free Cashout Balance
-🔋 *+50,000 kWh* Drill Battery Pack
-🔨 *+1 Free* Cyber Drill Operative
+💰 🪄 *+$0.50* Free Cashout Balance 💎
+🔋 ⚡ *+50,000 kWh* Drill Battery Pack 🔥
+🔨 🪄 *+1 Free* Cyber Drill Operative 🚀
 
 ⛏️ *Automated gold drilling is active 24/7.*
 Smelt vault bullion into real cash & withdraw instantly to *TON, USD₮, or TRX*!`, cleanName)
@@ -373,13 +373,13 @@ Smelt vault bullion into real cash & withdraw instantly to *TON, USD₮, or TRX*
 }
 
 func (b *Bot) handleSupport(msg *tgbotapi.Message) {
-	text := `💬 *HEIST MINER — 24/7 VIP SUPPORT*
+	text := `💬 🪄 *HEIST MINER — 24/7 VIP SUPPORT* 🚀 💎
 ━━━━━━━━━━━━━━━━━━━━━
 Need assistance with deposits, withdrawals, mining contracts, or account settings?
 
 Our official support team is online 24/7 for 1-on-1 direct help.
 
-👉 *Telegram Support:* [@bonkcs99](https://t.me/bonkcs99)
+👉 *Telegram Support:* [@bonkcs99](https://t.me/bonkcs99) 🪄 ⚡
 ━━━━━━━━━━━━━━━━━━━━━
 👇 *Tap below to message Support directly:*`
 
@@ -387,10 +387,10 @@ Our official support team is online 24/7 for 1-on-1 direct help.
 	keyboard := InlineKeyboardMarkupCustom{
 		InlineKeyboard: [][]InlineKeyboardButtonWithWebApp{
 			{
-				{Text: "💬 Chat with Support: @bonkcs99 ➔", URL: SupportTelegramURL},
+				{Text: "💬 🪄 Chat with Support: @bonkcs99 ➔ 🚀", URL: SupportTelegramURL},
 			},
 			{
-				{Text: "🔨 Launch Heist Miner", WebApp: &WebAppInfo{URL: miniAppURL}},
+				{Text: "🪄 🔨 Launch Heist Miner 💎", WebApp: &WebAppInfo{URL: miniAppURL}},
 			},
 		},
 	}
@@ -403,25 +403,25 @@ Our official support team is online 24/7 for 1-on-1 direct help.
 }
 
 func (b *Bot) handleHelp(msg *tgbotapi.Message) {
-	text := `🔨 *HEIST MINER — OPERATIVE MANUAL*
+	text := `🚀 🪄 🔨 *HEIST MINER — OPERATIVE MANUAL* 💎 ⚡
 ━━━━━━━━━━━━━━━━━━━━━
-*1. Safecrackers (Crew)*
-Hire cyber drillers to extract gold bars from the vault 24/7. More crew = higher daily USD yield!
+*1. Safecrackers (Crew)* 🥷 🪄
+Hire cyber drillers to extract gold bars from the vault 24/7. More crew = higher daily USD yield! 🔥
 
-*2. Auxiliary Power Grid*
-Drills need battery power to run. Claim free energy via the 7-day login streak or top up with bulk power packs.
+*2. Auxiliary Power Grid* 🔋 ⚡
+Drills need battery power to run. Claim free energy via the 7-day login streak or top up with bulk power packs!
 
-*3. Bullion Smelting*
-Tap 'Smelt Gold' in the vault to convert your raw gold ore into real withdrawable cash balance ($1.00 = 100k Gold).
+*3. Bullion Smelting* 🪙 💰
+Tap 'Smelt Gold' in the vault to convert your raw gold ore into real withdrawable cash balance ($1.00 = 100k Gold) 💎
 
-*4. Syndicate Commissions*
-Share your unique invite link. Earn a *10% lifetime cut* on every operative hire & battery purchase, plus an instant *$0.02 bonus* on their first recruit hire!
+*4. Syndicate Commissions* 👥 🪄
+Share your unique invite link. Earn a *10% lifetime cut* on every operative hire & battery purchase, plus an instant *$0.02 bonus* on their first recruit hire! 💸
 
-*5. Proofs & Withdrawals*
-Cash out directly in TON, USD₮, or TRX from $1.00 USD with zero fees.
+*5. Proofs & Withdrawals* 💵 ⚡
+Cash out directly in TON, USD₮, or TRX from $1.00 USD with zero fees! 🚀
 
-*6. 24/7 VIP Support*
-Direct 1-on-1 assistance: message [@bonkcs99](https://t.me/bonkcs99) anytime.
+*6. 24/7 VIP Support* 💬 🪄
+Direct 1-on-1 assistance: message [@bonkcs99](https://t.me/bonkcs99) anytime! 💎
 ━━━━━━━━━━━━━━━━━━━━━
 👇 *Launch the app, contact support, or view payout proofs:*`
 
@@ -447,12 +447,12 @@ func (b *Bot) handleBalance(msg *tgbotapi.Message) {
 		return
 	}
 
-	text := fmt.Sprintf(`🔨 *YOUR HEIST MINER TELEMETRY*
+	text := fmt.Sprintf(`🚀 🪄 🔨 *YOUR HEIST MINER TELEMETRY* 💎 ⚡
 ━━━━━━━━━━━━━━━━━━━━━
-💰 Available Balance: *$%.4f USD*
-⚡ Drill Hashrate: *%.1f GHS*
-🔋 Active Operatives: *1+ Deployed*
-🔥 Login Streak: *%d days*
+💰 🪄 Available Balance: *$%.4f USD* 💎
+⚡ 🪄 Drill Hashrate: *%.1f GHS* 🔥
+🔋 🪄 Active Operatives: *1+ Deployed* 🚀
+🔥 🪄 Login Streak: *%d days* ⚡
 
 Smelt your accumulated gold ore and check your vault drills:`, user.HoneyBalance, user.BP, user.StreakCount)
 
