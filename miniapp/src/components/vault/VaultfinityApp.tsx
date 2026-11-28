@@ -33,10 +33,11 @@ import {
 } from '@/services/api';
 import VaultTab from './VaultTab';
 import BlackMarketTab from './BlackMarketTab';
+import TasksTab from './TasksTab';
 import WalletTab from './WalletTab';
 import SyndicateTab from './SyndicateTab';
 import { InvoiceModal, InsufficientBalanceModal } from './Modals';
-import { Plus, Landmark, ShoppingCart, Wallet, Users, Volume2, VolumeX } from 'lucide-react';
+import { Plus, Landmark, ShoppingCart, Wallet, Users, Volume2, VolumeX, CheckSquare } from 'lucide-react';
 
 interface FloatingToast {
   id: number;
@@ -253,6 +254,7 @@ export default function VaultfinityApp() {
     const tabSoundMap: Record<TabId, SoundEffectType> = {
       vault: 'tab_vault',
       market: 'tab_market',
+      tasks: 'tab_tasks',
       wallet: 'tab_wallet',
       syndicate: 'tab_syndicate',
     };
@@ -705,6 +707,18 @@ export default function VaultfinityApp() {
               </motion.div>
             )}
 
+            {activeTab === 'tasks' && (
+              <motion.div
+                key="tasks"
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.14 }}
+              >
+                <TasksTab onShowToast={showToast} onRefreshUser={refreshUser} />
+              </motion.div>
+            )}
+
             {activeTab === 'wallet' && (
               <motion.div
                 key="wallet"
@@ -751,10 +765,10 @@ export default function VaultfinityApp() {
           </AnimatePresence>
         </main>
 
-        {/* 3. Fixed 4-Tab Bottom Navigation Bar */}
+        {/* 3. Fixed 5-Tab Bottom Navigation Bar */}
         <nav
           aria-label="Primary bottom navigation"
-          className="shrink-0 h-[68px] px-2 bg-[#0e1315]/95 backdrop-blur-md border-t border-[#1e292d] grid grid-cols-4 items-center gap-1.5 z-30"
+          className="shrink-0 h-[68px] px-1.5 bg-[#0e1315]/95 backdrop-blur-md border-t border-[#1e292d] grid grid-cols-5 items-center gap-1 z-30"
         >
           <button
             type="button"
@@ -766,7 +780,7 @@ export default function VaultfinityApp() {
             }`}
           >
             <Landmark className="w-5 h-5" />
-            <span className="text-[11px] font-bold mt-0.5 whitespace-nowrap">
+            <span className="text-[10px] font-bold mt-0.5 whitespace-nowrap">
               🏛️ Vault
             </span>
           </button>
@@ -781,8 +795,23 @@ export default function VaultfinityApp() {
             }`}
           >
             <ShoppingCart className="w-5 h-5" />
-            <span className="text-[11px] font-bold mt-0.5 whitespace-nowrap">
-              🛒 Black Market
+            <span className="text-[10px] font-bold mt-0.5 whitespace-nowrap">
+              🛒 Market
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleTabSwitch('tasks')}
+            className={`h-[54px] rounded-2xl flex flex-col items-center justify-center transition-all cursor-pointer ${
+              activeTab === 'tasks'
+                ? 'bg-[#f59e0b]/15 border border-[#f59e0b]/35 text-[#fbbf24]'
+                : 'text-[#94a3b8] hover:text-white'
+            }`}
+          >
+            <CheckSquare className="w-5 h-5" />
+            <span className="text-[10px] font-bold mt-0.5 whitespace-nowrap">
+              📋 Tasks
             </span>
           </button>
 
@@ -796,7 +825,7 @@ export default function VaultfinityApp() {
             }`}
           >
             <Wallet className="w-5 h-5" />
-            <span className="text-[11px] font-bold mt-0.5 whitespace-nowrap">
+            <span className="text-[10px] font-bold mt-0.5 whitespace-nowrap">
               💼 Wallet
             </span>
           </button>
@@ -811,7 +840,7 @@ export default function VaultfinityApp() {
             }`}
           >
             <Users className="w-5 h-5" />
-            <span className="text-[11px] font-bold mt-0.5 whitespace-nowrap">
+            <span className="text-[10px] font-bold mt-0.5 whitespace-nowrap">
               👥 Syndicate
             </span>
           </button>

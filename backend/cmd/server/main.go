@@ -410,6 +410,7 @@ func main() {
 		protected.POST("/viral-bounty/claim", viralBountyHandler.CreateClaim)
 
 		// Rewarded Ads (GigaPub, Adsgram, AdExium)
+		protected.GET("/ads/status", userHandler.GetAdStatus)
 		protected.POST("/ads/reward", userHandler.RewardAd)
 
 		// Vault Heist (Vaultfinity) API Routes

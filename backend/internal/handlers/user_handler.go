@@ -255,6 +255,24 @@ func (h *UserHandler) RewardAd(c *gin.Context) {
 	})
 }
 
+// GET /api/ads/status — Get today's ad watch progress (out of 25)
+func (h *UserHandler) GetAdStatus(c *gin.Context) {
+	user := c.MustGet("user").(*models.User)
+	watched, limit, _ := h.userSvc.GetAdWatchStatus(c.Request.Context(), user.ID)
+	rem := limit - watched
+	if rem < 0 {
+		rem = 0
+	}
+	c.JSON(http.StatusOK, gin.H{
+		"watched_today": watched,
+		"daily_limit":   limit,
+		"remaining":     rem,
+		"gold_reward":   500,
+		"kwh_reward":    2000,
+		"ghs_reward":    0.5,
+	})
+}
+
 // GET /api/history — Transaction history
 func (h *UserHandler) GetHistory(c *gin.Context) {
 	user := c.MustGet("user").(*models.User)

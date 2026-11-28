@@ -502,13 +502,13 @@ func (s *UserService) RewardAdWatch(ctx context.Context, userID uuid.UUID, provi
 		return 0, 0, fmt.Errorf("tier %d limit reached (10/10 watches completed). Please choose another tier or wait for 24h reset!", optionIndex+1)
 	}
 
-	// 3. Daily global limit: max 30 ad rewards per 24 hours
+	// 3. Daily global limit: max 25 ad rewards per 24 hours
 	var todayCount int
 	_ = s.db.QueryRow(ctx,
 		`SELECT COUNT(*) FROM transactions WHERE user_id = $1 AND type = 'ad_reward' AND created_at >= NOW() - INTERVAL '24 hours'`,
 		userID).Scan(&todayCount)
-	if todayCount >= 30 {
-		return 0, 0, fmt.Errorf("daily ad watch limit reached (30/30 watches completed today). Please come back tomorrow!")
+	if todayCount >= 25 {
+		return 0, 0, fmt.Errorf("daily ad watch limit reached (25/25 watches completed today). Please come back tomorrow!")
 	}
 
 	powerGained := 0.5 // +0.5 GHS per watch
@@ -527,8 +527,8 @@ func (s *UserService) RewardAdWatch(ctx context.Context, userID uuid.UUID, provi
 
 	newBP := currentBP + powerGained
 
-	// Update user BP
-	_, err = tx.Exec(ctx, `UPDATE users SET bp = $1, updated_at = NOW() WHERE id = $2`, newBP, userID)
+	// Update user BP, energy (+2,000 kWh) and gold (+500 Gold)
+	_, err = tx.Exec(ctx, `UPDATE users SET bp = $1, energy_kwh = COALESCE(energy_kwh, 0) + 2000, gold_stash = COALESCE(gold_stash, 0) + 500, updated_at = NOW() WHERE id = $2`, newBP, userID)
 	if err != nil {
 		return 0, 0, err
 	}
@@ -798,4 +798,16 @@ func (s *UserService) MarkOptedOutByTelegramID(ctx context.Context, telegramID i
 func (s *UserService) ResetOptedOutByTelegramID(ctx context.Context, telegramID int64) error {
 	_, err := s.db.Exec(ctx, `UPDATE users SET opted_out_notifications = false WHERE telegram_id = $1`, telegramID)
 	return err
+}
+
+// GetAdWatchStatus returns how many ads the user watched in the last 24h (out of 25)
+func (s *UserService) GetAdWatchStatus(ctx context.Context, userID uuid.UUID) (int, int, error) {
+	var todayCount int
+	err := s.db.QueryRow(ctx,
+		`SELECT COUNT(*) FROM transactions WHERE user_id = $1 AND type = 'ad_reward' AND created_at >= NOW() - INTERVAL '24 hours'`,
+		userID).Scan(&todayCount)
+	if err != nil {
+		todayCount = 0
+	}
+	return todayCount, 25, nil
 }

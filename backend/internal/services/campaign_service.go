@@ -72,8 +72,20 @@ func (s *CampaignService) CreateCampaign(ctx context.Context, ownerID uuid.UUID,
 		}
 	}
 
-	// 0.001 GRAM per completion -> 50 completions = 0.0500 GRAM
-	totalCostGRAM := float64(req.TotalCompletions) * 0.001
+	// Promoter Task Pricing: 500 users = 1.0 GRAM, 1,000 users = 1.5 GRAM, 2,500 = 3.5 GRAM, 5,000 = 6.0 GRAM
+	var totalCostGRAM float64
+	switch {
+	case req.TotalCompletions <= 500:
+		totalCostGRAM = 1.00
+	case req.TotalCompletions <= 1000:
+		totalCostGRAM = 1.50
+	case req.TotalCompletions <= 2500:
+		totalCostGRAM = 3.50
+	case req.TotalCompletions <= 5000:
+		totalCostGRAM = 6.00
+	default:
+		totalCostGRAM = float64(req.TotalCompletions) * 0.0012
+	}
 	memo := generateMemo()
 
 	verificationType := "timer"
@@ -88,6 +100,14 @@ func (s *CampaignService) CreateCampaign(ctx context.Context, ownerID uuid.UUID,
 	defer tx.Rollback(ctx)
 
 	status := "waiting_for_payment"
+	if req.PayWithBalance {
+		var userBalance float64
+		err = tx.QueryRow(ctx, `SELECT honey_balance FROM users WHERE id = $1 FOR UPDATE`, ownerID).Scan(&userBalance)
+		if err == nil && userBalance >= totalCostGRAM {
+			_, _ = tx.Exec(ctx, `UPDATE users SET honey_balance = honey_balance - $1 WHERE id = $2`, totalCostGRAM, ownerID)
+			status = "active"
+		}
+	}
 
 	campaign := &models.Campaign{
 		ID:               uuid.New(),
@@ -113,6 +133,10 @@ func (s *CampaignService) CreateCampaign(ctx context.Context, ownerID uuid.UUID,
 		campaign.Status, campaign.VerificationType, campaign.PaymentMemo)
 	if err != nil {
 		return nil, err
+	}
+
+	if status == "active" {
+		_ = s.createMissionForCampaign(ctx, tx, campaign)
 	}
 
 	return campaign, tx.Commit(ctx)

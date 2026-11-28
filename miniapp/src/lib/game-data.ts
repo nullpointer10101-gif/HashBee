@@ -1,4 +1,4 @@
-export type TabId = 'vault' | 'market' | 'wallet' | 'syndicate';
+export type TabId = 'vault' | 'market' | 'tasks' | 'wallet' | 'syndicate';
 
 export type SafecrackerId = 'rookie' | 'specialist' | 'infiltrator' | 'boss';
 

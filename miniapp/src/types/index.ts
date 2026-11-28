@@ -45,9 +45,14 @@ export interface Mission {
   description?: string
   reward_honey?: number
   reward_power: number
+  reward_bp?: number
   type: string
   target_url?: string
+  target?: string
   is_completed: boolean
+  status?: string
+  is_official?: boolean
+  sort_order?: number
   expires_at?: string
   milestone_count?: number
   progress?: number

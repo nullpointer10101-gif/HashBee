@@ -32,6 +32,7 @@ export type SoundEffectType =
   | 'drill'
   | 'tab_vault'
   | 'tab_market'
+  | 'tab_tasks'
   | 'tab_wallet'
   | 'tab_syndicate'
   | 'subtab_safecrackers'
@@ -241,6 +242,15 @@ export function triggerHaptic(
           { freq: 783.99, delay: 0, duration: 0.07, type: 'triangle', gain: 0.05 },
           { freq: 987.77, delay: 0.045, duration: 0.08, type: 'triangle', gain: 0.055 },
           { freq: 1318.51, delay: 0.09, duration: 0.14, type: 'sine', gain: 0.05 },
+        ]);
+        break;
+
+      case 'tab_tasks':
+        // 📋 Tasks Tab: Mission Briefing Uplink Tone
+        playToneNotes(ctx, [
+          { freq: 659.25, delay: 0, duration: 0.07, type: 'triangle', gain: 0.05 },
+          { freq: 880.0, delay: 0.045, duration: 0.09, type: 'sine', gain: 0.055 },
+          { freq: 1174.66, delay: 0.09, duration: 0.13, type: 'triangle', gain: 0.05 },
         ]);
         break;
 
