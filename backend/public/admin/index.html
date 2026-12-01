@@ -271,9 +271,13 @@
           <div class="form-group">
             <label class="form-label">Target Audience</label>
             <select id="broadcastAudience" class="form-input" onchange="toggleSpecificTgId(this.value)">
-              <option value="all" selected>🌍 All Active Registered Users (Direct DMs Only)</option>
+              <option value="all" selected>🌍 All Active Users — Latest + Past (Direct DMs + Future Auto-Send)</option>
+              <option value="all_force">🔥 ALL Registered Users — Full Past + Latest + Retry Opted-Out</option>
               <option value="single">🎯 Test Single Telegram ID</option>
             </select>
+            <div id="audienceStatsSummary" style="margin-top:6px; font-size:11px; color:#94a3b8; font-weight:600;">
+              ⏳ Loading live recipient count (latest + past + future auto-delivery)...
+            </div>
           </div>
 
           <div class="form-group" id="specificTgIdWrap" style="display:none;">
@@ -1260,6 +1264,7 @@ function initDashboard(admin) {
   loadCampaigns();
   loadPayoutMirrorStatus();
   loadAutoBroadcast();
+  syncBroadcastStatus();
 
   if (statsInterval) clearInterval(statsInterval);
   statsInterval = setInterval(() => {
@@ -1300,6 +1305,7 @@ function switchTab(tabId, el) {
     API_URL = getApiUrl();
     loadAutoBroadcast();
     loadPayoutMirrorStatus();
+    syncBroadcastStatus();
     if (!document.getElementById('broadcastMsg').value) {
       applyTemplate('invest_20_percent_daily');
       const sel = document.getElementById('broadcastTemplate');
@@ -1320,6 +1326,12 @@ async function loadStats() {
     if (!res.ok) return;
     const data = await res.json();
     document.getElementById('statUsers').innerText = data.total_users || 0;
+    const sumEl = document.getElementById('audienceStatsSummary');
+    if (sumEl && data.total_users !== undefined) {
+      const eligible = data.eligible_broadcast_users !== undefined ? data.eligible_broadcast_users : data.total_users;
+      const optedOut = data.opted_out_users !== undefined ? data.opted_out_users : 0;
+      sumEl.innerHTML = '📊 Reachable Active: <b style="color:#10b981;">' + eligible + '</b> • Blocked/Failed: <b style="color:#f59e0b;">' + optedOut + '</b> • Total DB: <b style="color:#fff;">' + data.total_users + '</b> <span style="color:#34d399;">(+ Future Joiners Auto-Receive)</span>';
+    }
     if (document.getElementById('statOnlineUsers')) {
       document.getElementById('statOnlineUsers').innerText = data.online_users !== undefined ? data.online_users : (data.dau || 0);
     }
@@ -1568,6 +1580,32 @@ function toggleSpecificTgId(val) {
 
 let broadcastPollTimer = null;
 
+async function syncBroadcastStatus() {
+  try {
+    API_URL = getApiUrl();
+    const res = await fetch(API_URL + '/api/admin/broadcast/status', { headers: authHeaders() });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data.is_running || (data.total && data.total > 0)) {
+      const box = document.getElementById('broadcastProgressBox');
+      if (box) box.style.display = 'block';
+      document.getElementById('broadcastNumbers').innerText = (data.done || 0) + ' / ' + (data.total || 0);
+      document.getElementById('broadcastSentCount').innerText = data.sent || 0;
+      document.getElementById('broadcastFailedCount').innerText = data.failed || 0;
+      document.getElementById('broadcastPercent').innerText = (data.percent || 0) + '%';
+      document.getElementById('broadcastProgressBar').style.width = (data.percent || 0) + '%';
+      if (data.is_running) {
+        document.getElementById('broadcastStatusText').innerText = '⚡ Broadcasting in progress (' + (data.percent || 0) + '%)...';
+        document.getElementById('broadcastStatusText').style.color = '#10b981';
+        startBroadcastPolling();
+      } else {
+        document.getElementById('broadcastStatusText').innerText = '🎉 Broadcast Completed! (Sent: ' + (data.sent || 0) + ' / Total: ' + (data.total || 0) + ')';
+        document.getElementById('broadcastStatusText').style.color = '#06b6d4';
+      }
+    }
+  } catch (e) {}
+}
+
 function startBroadcastPolling() {
   API_URL = getApiUrl();
   const box = document.getElementById('broadcastProgressBox');
@@ -1624,8 +1662,10 @@ async function sendBroadcast() {
   }
 
   const confirmMsg = audience === 'all'
-    ? 'Are you sure you want to broadcast this message to ALL registered users?'
-    : 'Send test broadcast to Telegram ID: ' + targetTgId + '?';
+    ? 'Send this broadcast to ALL active users (latest + past) AND auto-deliver to future users?'
+    : (audience === 'all_force'
+      ? 'Send to ALL registered users including previously opted-out/failed IDs (retries full DB & auto-restores reachable users)?'
+      : 'Send test broadcast to Telegram ID: ' + targetTgId + '?');
 
   if (!confirm(confirmMsg)) return;
 
@@ -1646,6 +1686,11 @@ async function sendBroadcast() {
       })
     });
     const data = await res.json();
+    if (res.status === 409) {
+      showToast('⚡ Broadcast already running — attaching live progress...');
+      startBroadcastPolling();
+      return;
+    }
     if (!res.ok) throw new Error(data.error || 'Broadcast failed');
     showToast('📢 ' + data.message);
     startBroadcastPolling();

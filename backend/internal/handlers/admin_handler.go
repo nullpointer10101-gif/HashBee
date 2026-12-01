@@ -131,6 +131,8 @@ func (h *AdminHandler) Dashboard(c *gin.Context) {
 
 	var stats struct {
 		TotalUsers             int     `json:"total_users"`
+		EligibleBroadcastUsers int     `json:"eligible_broadcast_users"`
+		OptedOutUsers          int     `json:"opted_out_users"`
 		OnlineUsers            int     `json:"online_users"`
 		DAU                    int     `json:"dau"`
 		MAU                    int     `json:"mau"`
@@ -153,6 +155,8 @@ func (h *AdminHandler) Dashboard(c *gin.Context) {
 	}
 
 	h.db.QueryRow(ctx, `SELECT COUNT(*) FROM users`).Scan(&stats.TotalUsers)
+	h.db.QueryRow(ctx, `SELECT COUNT(*) FROM users WHERE telegram_id > 0 AND (status IS NULL OR status != 'banned') AND COALESCE(opted_out_notifications, false) = false`).Scan(&stats.EligibleBroadcastUsers)
+	h.db.QueryRow(ctx, `SELECT COUNT(*) FROM users WHERE opted_out_notifications = true`).Scan(&stats.OptedOutUsers)
 	h.db.QueryRow(ctx, `SELECT COUNT(*) FROM users WHERE updated_at >= NOW() - INTERVAL '15 minutes'`).Scan(&stats.OnlineUsers)
 	h.db.QueryRow(ctx, `SELECT COUNT(DISTINCT user_id) FROM analytics_events WHERE created_at >= NOW() - INTERVAL '1 day'`).Scan(&stats.DAU)
 	h.db.QueryRow(ctx, `SELECT COUNT(DISTINCT user_id) FROM analytics_events WHERE created_at >= NOW() - INTERVAL '30 days'`).Scan(&stats.MAU)
@@ -1182,7 +1186,8 @@ func (h *AdminHandler) Broadcast(c *gin.Context) {
 	}
 
 	// Persist as the active broadcast template so all future users who join also receive it automatically
-	if req.Message != "" {
+	// (Skip overwriting when running a single-user test broadcast)
+	if req.Message != "" && req.Audience != "single" {
 		_ = h.settings.Set(c.Request.Context(), "active_broadcast_message", req.Message)
 		_ = h.settings.Set(c.Request.Context(), "active_broadcast_button_text", req.ButtonText)
 		_ = h.settings.Set(c.Request.Context(), "active_broadcast_button_url", req.ButtonURL)
@@ -1203,19 +1208,42 @@ func (h *AdminHandler) Broadcast(c *gin.Context) {
 		}
 		recipients = append(recipients, bot.BroadcastRecipient{TelegramID: req.TargetTelegramID, FirstName: fn})
 	} else {
-		// "all" or "both": Query ALL registered users, ordered by created_at DESC so newest users are processed first
-		rows, err := h.db.Query(c.Request.Context(), `
-			SELECT telegram_id, fn 
+		// "all", "all_force", or "both": Query registered users ordered by created_at DESC so latest users are processed FIRST
+		query := `
+			SELECT telegram_id, fn, was_opted_out
 			FROM (
-				SELECT DISTINCT ON (telegram_id) telegram_id, COALESCE(first_name, username, '') AS fn, created_at 
-				FROM users 
-				WHERE telegram_id > 0 
+				SELECT DISTINCT ON (telegram_id)
+					telegram_id,
+					COALESCE(first_name, username, '') AS fn,
+					COALESCE(opted_out_notifications, false) AS was_opted_out,
+					created_at
+				FROM users
+				WHERE telegram_id > 0
 				  AND (status IS NULL OR status != 'banned')
-				  AND COALESCE(opted_out_notifications, false) = false 
+				  AND COALESCE(opted_out_notifications, false) = false
 				ORDER BY telegram_id, created_at DESC
-			) u 
+			) u
 			ORDER BY created_at DESC
-		`)
+		`
+		if req.Audience == "all_force" {
+			// Full past + latest + previously opted-out users (re-tries everyone and auto-restores reachable users)
+			query = `
+				SELECT telegram_id, fn, was_opted_out
+				FROM (
+					SELECT DISTINCT ON (telegram_id)
+						telegram_id,
+						COALESCE(first_name, username, '') AS fn,
+						COALESCE(opted_out_notifications, false) AS was_opted_out,
+						created_at
+					FROM users
+					WHERE telegram_id > 0
+					  AND (status IS NULL OR status != 'banned')
+					ORDER BY telegram_id, created_at DESC
+				) u
+				ORDER BY created_at DESC
+			`
+		}
+		rows, err := h.db.Query(c.Request.Context(), query)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to query users: " + err.Error()})
 			return
@@ -1224,8 +1252,13 @@ func (h *AdminHandler) Broadcast(c *gin.Context) {
 		for rows.Next() {
 			var id int64
 			var fn string
-			if err := rows.Scan(&id, &fn); err == nil && id > 0 {
-				recipients = append(recipients, bot.BroadcastRecipient{TelegramID: id, FirstName: fn})
+			var wasOptedOut bool
+			if err := rows.Scan(&id, &fn, &wasOptedOut); err == nil && id > 0 {
+				recipients = append(recipients, bot.BroadcastRecipient{
+					TelegramID:  id,
+					FirstName:   fn,
+					WasOptedOut: wasOptedOut,
+				})
 			}
 		}
 		if req.Audience == "both" {

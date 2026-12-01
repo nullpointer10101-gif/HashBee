@@ -245,8 +245,28 @@ func (b *Bot) HandleUpdate(update tgbotapi.Update) {
 	}
 
 	msg := update.Message
+
+	// Ensure any user messaging the bot is registered and marked reachable for broadcasts
+	if msg.From != nil && msg.From.ID > 0 && b.userSvc != nil && !msg.IsCommand() {
+		go func(from tgbotapi.User) {
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			_, _, _ = b.userSvc.GetOrCreate(ctx, from.ID, from.UserName, from.FirstName, from.LanguageCode, nil)
+		}(*msg.From)
+		return
+	}
+
 	if !msg.IsCommand() {
 		return
+	}
+
+	// Reset opt-out on any command (/start, /balance, /help, /support) so returning users always receive broadcasts
+	if msg.From != nil && msg.From.ID > 0 && b.userSvc != nil && msg.Command() != "start" {
+		go func(tid int64) {
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			_ = b.userSvc.ResetOptedOutByTelegramID(ctx, tid)
+		}(msg.From.ID)
 	}
 
 	switch msg.Command() {
@@ -694,8 +714,9 @@ func (b *Bot) CheckChatMember(chatUsername string, telegramID int64) (bool, erro
 }
 
 type BroadcastRecipient struct {
-	TelegramID int64
-	FirstName  string
+	TelegramID  int64
+	FirstName   string
+	WasOptedOut bool
 }
 
 // BroadcastRecipientsProgress sends personalized messages concurrently with rate limiting and progress callback
@@ -753,6 +774,13 @@ func (b *Bot) BroadcastRecipientsProgress(ctx context.Context, text string, butt
 					}
 				} else {
 					atomic.AddInt64(&sentCount, 1)
+					if r.WasOptedOut && b.userSvc != nil {
+						go func(tid int64) {
+							c, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+							defer cancel()
+							_ = b.userSvc.ResetOptedOutByTelegramID(c, tid)
+						}(r.TelegramID)
+					}
 				}
 
 				if onProgress != nil {
