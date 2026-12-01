@@ -23,9 +23,11 @@ type WebAppInfo struct {
 }
 
 type InlineKeyboardButtonWithWebApp struct {
-	Text   string      `json:"text"`
-	URL    string      `json:"url,omitempty"`
-	WebApp *WebAppInfo `json:"web_app,omitempty"`
+	Text              string      `json:"text"`
+	URL               string      `json:"url,omitempty"`
+	WebApp            *WebAppInfo `json:"web_app,omitempty"`
+	IconCustomEmojiID string      `json:"icon_custom_emoji_id,omitempty"`
+	Style             string      `json:"style,omitempty"`
 }
 
 type InlineKeyboardMarkupCustom struct {
@@ -38,7 +40,7 @@ const SupportTelegramURL = "https://t.me/bonkcs99"
 func newStartTwoButtonKeyboard(appBtnText, appURL, payoutBtnText, payoutURL string) InlineKeyboardMarkupCustom {
 	appBtnText = strings.TrimSpace(appBtnText)
 	if appBtnText == "" {
-		appBtnText = "🔨 Launch Heist Miner"
+		appBtnText = "Launch Heist Miner"
 	}
 	appURL = strings.TrimSpace(appURL)
 	if appURL == "" {
@@ -46,15 +48,18 @@ func newStartTwoButtonKeyboard(appBtnText, appURL, payoutBtnText, payoutURL stri
 	}
 	payoutBtnText = strings.TrimSpace(payoutBtnText)
 	if payoutBtnText == "" {
-		payoutBtnText = "💸 Join Payouts Channel ↗️"
+		payoutBtnText = "Official Payouts ↗️"
 	}
 	payoutURL = strings.TrimSpace(payoutURL)
 	if payoutURL == "" {
 		payoutURL = PayoutsChannelURL
 	}
 
+	appIcon, appStyle := inferButtonStyleAndIcon(appBtnText)
 	appBtn := InlineKeyboardButtonWithWebApp{
-		Text: appBtnText,
+		Text:              appBtnText,
+		IconCustomEmojiID: appIcon,
+		Style:             appStyle,
 	}
 	if strings.HasPrefix(appURL, "https://t.me/") || strings.HasPrefix(appURL, "http://t.me/") {
 		appBtn.URL = appURL
@@ -63,13 +68,17 @@ func newStartTwoButtonKeyboard(appBtnText, appURL, payoutBtnText, payoutURL stri
 	}
 
 	payoutBtn := InlineKeyboardButtonWithWebApp{
-		Text: payoutBtnText,
-		URL:  payoutURL,
+		Text:              payoutBtnText,
+		URL:               payoutURL,
+		IconCustomEmojiID: "5309929258443874898",
+		Style:             "success",
 	}
 
 	supportBtn := InlineKeyboardButtonWithWebApp{
-		Text: "💬 🪄 Support: @bonkcs99 💎",
-		URL:  SupportTelegramURL,
+		Text:              "Support: @bonkcs99",
+		URL:               SupportTelegramURL,
+		IconCustomEmojiID: "5417915203100613993",
+		Style:             "primary",
 	}
 
 	return InlineKeyboardMarkupCustom{
@@ -84,15 +93,18 @@ func newStartTwoButtonKeyboard(appBtnText, appURL, payoutBtnText, payoutURL stri
 func newWebAppKeyboard(text, url string) InlineKeyboardMarkupCustom {
 	text = strings.TrimSpace(text)
 	if text == "" {
-		text = "🔨 Play Heist Miner"
+		text = "Play Heist Miner"
 	}
 	url = strings.TrimSpace(url)
 	if url == "" {
 		url = "https://miniapp-five-topaz.vercel.app"
 	}
 
+	iconID, style := inferButtonStyleAndIcon(text)
 	btn := InlineKeyboardButtonWithWebApp{
-		Text: text,
+		Text:              text,
+		IconCustomEmojiID: iconID,
+		Style:             style,
 	}
 
 	if strings.HasPrefix(url, "https://t.me/") || strings.HasPrefix(url, "http://t.me/") {
@@ -285,6 +297,73 @@ func (b *Bot) handleStart(msg *tgbotapi.Message) {
 	b.SendWelcomeToNewUser(msg.Chat.ID, msg.From.FirstName, referrerTelegramID)
 }
 
+func isDeadChatError(err error) bool {
+	if err == nil {
+		return false
+	}
+	errMsg := strings.ToLower(err.Error())
+	return strings.Contains(errMsg, "blocked by the user") ||
+		strings.Contains(errMsg, "user is deactivated") ||
+		strings.Contains(errMsg, "chat not found") ||
+		strings.Contains(errMsg, "bot was kicked") ||
+		strings.Contains(errMsg, "bot was blocked")
+}
+
+// sendPremiumMessage sends a message formatted with Telegram Premium animated <tg-emoji> tags
+// and custom button icons/styles, automatically falling back cleanly if a chat rejects custom emojis.
+func (b *Bot) sendPremiumMessage(chatID int64, rawText string, kb *InlineKeyboardMarkupCustom) error {
+	if b == nil || b.api == nil || chatID == 0 {
+		return fmt.Errorf("bot unavailable")
+	}
+
+	premiumHTML, fallbackHTML := FormatTelegramPremiumHTML(rawText)
+
+	msg := tgbotapi.NewMessage(chatID, premiumHTML)
+	msg.ParseMode = "HTML"
+	msg.DisableWebPagePreview = true
+	if kb != nil {
+		msg.ReplyMarkup = *kb
+	}
+
+	_, err := b.api.Send(msg)
+	if err == nil {
+		return nil
+	}
+	if isDeadChatError(err) {
+		return err
+	}
+
+	errLower := strings.ToLower(err.Error())
+	if strings.Contains(errLower, "too many requests") || strings.Contains(errLower, "retry after") {
+		time.Sleep(1 * time.Second)
+		if _, errRetry := b.api.Send(msg); errRetry == nil {
+			return nil
+		}
+	}
+
+	// Fallback 1: HTML without custom <tg-emoji> tags and without custom button icon/style
+	fbMsg := tgbotapi.NewMessage(chatID, fallbackHTML)
+	fbMsg.ParseMode = "HTML"
+	fbMsg.DisableWebPagePreview = true
+	if kb != nil {
+		fbMsg.ReplyMarkup = stripKeyboardPremium(*kb)
+	}
+	if _, err2 := b.api.Send(fbMsg); err2 == nil {
+		return nil
+	} else if isDeadChatError(err2) {
+		return err2
+	}
+
+	// Fallback 2: Plain text
+	plainMsg := tgbotapi.NewMessage(chatID, rawText)
+	plainMsg.DisableWebPagePreview = true
+	if kb != nil {
+		plainMsg.ReplyMarkup = stripKeyboardPremium(*kb)
+	}
+	_, err3 := b.api.Send(plainMsg)
+	return err3
+}
+
 // SendWelcomeToNewUser delivers the starter gift and active announcement to any new or starting operative
 func (b *Bot) SendWelcomeToNewUser(telegramID int64, firstName string, referrerTelegramID *int64) {
 	if b == nil || b.api == nil || telegramID == 0 {
@@ -304,37 +383,24 @@ func (b *Bot) SendWelcomeToNewUser(telegramID int64, firstName string, referrerT
 		_, _ = http.Post(reqURL, "application/json", strings.NewReader(payload))
 	}(telegramID, appURLWithRef)
 
-	keyboard := newStartTwoButtonKeyboard("🪄 🔨 Launch Heist Miner 🚀", appURLWithRef, "💸 Official Payouts Channel ↗️", PayoutsChannelURL)
+	keyboard := newStartTwoButtonKeyboard("Launch Heist Miner", appURLWithRef, "Official Payouts ↗️", PayoutsChannelURL)
 
 	cleanName := cleanMarkdownName(firstName)
-	welcomeText := fmt.Sprintf(`🚀 🪄 🎉 *HEIST MINER* 🔨 💰 💎
+	welcomeText := fmt.Sprintf(`🚀 🎉 *HEIST MINER — DAILY CASH ENGINE* 💎
 ━━━━━━━━━━━━━━━━━━━━━
-🎉 🪄 *Vault Access Granted, %s! Starter Gift Ready:*
+🥳 *Welcome, %s! Starter Gift Ready:*
 
-💰 🪄 *+$0.50* Free Cashout Balance 💎
-🔋 ⚡ *+50,000 kWh* Drill Battery Pack 🔥
-🔨 🪄 *+1 Free* Cyber Drill Operative 🚀
-
-⛏️ *Automated gold drilling is active 24/7.*
-Smelt vault bullion into real cash & withdraw instantly to *TON, USD₮, or TRX*!`, cleanName)
+🎁 *+$0.50* Free Starter Balance
+💵 *Earn up to 20%% Daily Cash* on $20 / $30 / $50 Plans
+⚡️ Instant Payouts in *TON, USD₮ & TRX*`, cleanName)
 
 	if referrerTelegramID != nil && *referrerTelegramID != 0 {
-		welcomeText += fmt.Sprintf("\n\n🤝 *Syndicate Boost:* You were recruited by operative `%d`! Starter hashrate boosted.", *referrerTelegramID)
+		welcomeText += fmt.Sprintf("\n🤝 *Syndicate Boost:* Recruited by operative `%d`!", *referrerTelegramID)
 	}
 
-	welcomeText += "\n━━━━━━━━━━━━━━━━━━━━━\n👇 *Tap below to launch Heist Miner & start drilling:*"
+	welcomeText += "\n━━━━━━━━━━━━━━━━━━━━━\n👇 *Tap below to launch & earn daily cash:*"
 
-	reply := tgbotapi.NewMessage(telegramID, welcomeText)
-	reply.ParseMode = "Markdown"
-	reply.DisableWebPagePreview = true
-	reply.ReplyMarkup = keyboard
-
-	if _, err := b.api.Send(reply); err != nil {
-		plainReply := tgbotapi.NewMessage(telegramID, welcomeText)
-		plainReply.DisableWebPagePreview = true
-		plainReply.ReplyMarkup = keyboard
-		_, _ = b.api.Send(plainReply)
-	}
+	_ = b.sendPremiumMessage(telegramID, welcomeText, &keyboard)
 
 	// Deliver active hype broadcast announcement to future joining operative
 	if b.settings != nil {
@@ -347,7 +413,7 @@ Smelt vault bullion into real cash & withdraw instantly to *TON, USD₮, or TRX*
 			if activeMsg != "" {
 				btnText, _ := b.settings.Get(ctx, "active_broadcast_button_text")
 				if btnText == "" {
-					btnText = "🔨 Play Heist Miner"
+					btnText = "Start Earning Daily Cash ➔"
 				}
 				btnURL, _ := b.settings.Get(ctx, "active_broadcast_button_url")
 				if btnURL == "" {
@@ -357,121 +423,87 @@ Smelt vault bullion into real cash & withdraw instantly to *TON, USD₮, or TRX*
 				userMsg := strings.ReplaceAll(activeMsg, "{name}", cleanName)
 				userMsg = strings.ReplaceAll(userMsg, "{first_name}", cleanName)
 
-				hMsg := tgbotapi.NewMessage(telegramID, userMsg)
-				hMsg.ParseMode = "Markdown"
-				hMsg.DisableWebPagePreview = true
-				hMsg.ReplyMarkup = newWebAppKeyboard(btnText, btnURL)
-				if _, err := b.api.Send(hMsg); err != nil {
-					hMsgPlain := tgbotapi.NewMessage(telegramID, userMsg)
-					hMsgPlain.DisableWebPagePreview = true
-					hMsgPlain.ReplyMarkup = newWebAppKeyboard(btnText, btnURL)
-					_, _ = b.api.Send(hMsgPlain)
-				}
+				kb := newWebAppKeyboard(btnText, btnURL)
+				_ = b.sendPremiumMessage(telegramID, userMsg, &kb)
 			}
 		}()
 	}
 }
 
 func (b *Bot) handleSupport(msg *tgbotapi.Message) {
-	text := `💬 🪄 *HEIST MINER — 24/7 VIP SUPPORT* 🚀 💎
+	text := `💬 *HEIST MINER — 24/7 VIP SUPPORT* 💎
 ━━━━━━━━━━━━━━━━━━━━━
-Need assistance with deposits, withdrawals, mining contracts, or account settings?
+Need help with deposits, daily cash plans, or payouts?
 
-Our official support team is online 24/7 for 1-on-1 direct help.
-
-👉 *Telegram Support:* [@bonkcs99](https://t.me/bonkcs99) 🪄 ⚡
+👉 *Direct Support:* [@bonkcs99](https://t.me/bonkcs99) ⚡️
 ━━━━━━━━━━━━━━━━━━━━━
-👇 *Tap below to message Support directly:*`
+👇 *Tap below to chat 1-on-1:*`
 
 	miniAppURL := b.getFreshMiniAppURL()
 	keyboard := InlineKeyboardMarkupCustom{
 		InlineKeyboard: [][]InlineKeyboardButtonWithWebApp{
 			{
-				{Text: "💬 🪄 Chat with Support: @bonkcs99 ➔ 🚀", URL: SupportTelegramURL},
+				{Text: "Chat with Support: @bonkcs99 ➔", URL: SupportTelegramURL, IconCustomEmojiID: "5417915203100613993", Style: "success"},
 			},
 			{
-				{Text: "🪄 🔨 Launch Heist Miner 💎", WebApp: &WebAppInfo{URL: miniAppURL}},
+				{Text: "Launch Heist Miner", WebApp: &WebAppInfo{URL: miniAppURL}, IconCustomEmojiID: "5445284980978621387", Style: "primary"},
 			},
 		},
 	}
 
-	reply := tgbotapi.NewMessage(msg.Chat.ID, text)
-	reply.ParseMode = "Markdown"
-	reply.DisableWebPagePreview = true
-	reply.ReplyMarkup = keyboard
-	b.api.Send(reply)
+	_ = b.sendPremiumMessage(msg.Chat.ID, text, &keyboard)
 }
 
 func (b *Bot) handleHelp(msg *tgbotapi.Message) {
-	text := `🚀 🪄 🔨 *HEIST MINER — OPERATIVE MANUAL* 💎 ⚡
+	text := `🚀 *HEIST MINER — DAILY CASH GUIDE* 💎
 ━━━━━━━━━━━━━━━━━━━━━
-*1. Safecrackers (Crew)* 🥷 🪄
-Hire cyber drillers to extract gold bars from the vault 24/7. More crew = higher daily USD yield! 🔥
+🔥 *1. Invest & Earn Daily Cash:*
+• *$20 Deposit* ➔ *$4.00/day* (20% Daily)
+• *$30 Deposit* ➔ *$6.00/day* (20% Daily)
+• *$50 Deposit* ➔ *$10.00/day* (20% Daily)
 
-*2. Auxiliary Power Grid* 🔋 ⚡
-Drills need battery power to run. Claim free energy via the 7-day login streak or top up with bulk power packs!
+⚡️ *2. Instant Withdrawals:*
+Cash out anytime in *TON, USD₮, or TRX* with zero fees! 💸
 
-*3. Bullion Smelting* 🪙 💰
-Tap 'Smelt Gold' in the vault to convert your raw gold ore into real withdrawable cash balance ($1.00 = 100k Gold) 💎
-
-*4. Syndicate Commissions* 👥 🪄
-Share your unique invite link. Earn a *10% lifetime cut* on every operative hire & battery purchase, plus an instant *$0.02 bonus* on their first recruit hire! 💸
-
-*5. Proofs & Withdrawals* 💵 ⚡
-Cash out directly in TON, USD₮, or TRX from $1.00 USD with zero fees! 🚀
-
-*6. 24/7 VIP Support* 💬 🪄
-Direct 1-on-1 assistance: message [@bonkcs99](https://t.me/bonkcs99) anytime! 💎
+💬 *3. 24/7 VIP Support:*
+Message [@bonkcs99](https://t.me/bonkcs99) anytime!
 ━━━━━━━━━━━━━━━━━━━━━
-👇 *Launch the app, contact support, or view payout proofs:*`
+👇 *Launch app & start earning daily cash:*`
 
 	miniAppURL := b.getFreshMiniAppURL()
-	keyboard := newStartTwoButtonKeyboard("🔨 Launch Heist Miner", miniAppURL, "💸 Official Payouts Channel ↗️", PayoutsChannelURL)
+	keyboard := newStartTwoButtonKeyboard("Launch Heist Miner", miniAppURL, "Official Payouts ↗️", PayoutsChannelURL)
 
-	reply := tgbotapi.NewMessage(msg.Chat.ID, text)
-	reply.ParseMode = "Markdown"
-	reply.DisableWebPagePreview = true
-	reply.ReplyMarkup = keyboard
-	b.api.Send(reply)
+	_ = b.sendPremiumMessage(msg.Chat.ID, text, &keyboard)
 }
 
 func (b *Bot) handleBalance(msg *tgbotapi.Message) {
 	miniAppURL := b.getFreshMiniAppURL()
-	keyboard := newStartTwoButtonKeyboard("🔨 Launch Heist Miner", miniAppURL, "💸 Official Payouts Channel ↗️", PayoutsChannelURL)
+	keyboard := newStartTwoButtonKeyboard("Launch Heist Miner", miniAppURL, "Official Payouts ↗️", PayoutsChannelURL)
 
 	user, err := b.userSvc.GetByTelegramID(context.Background(), msg.From.ID)
 	if err != nil {
-		reply := tgbotapi.NewMessage(msg.Chat.ID, "You don't have an operative account yet. Tap below to launch Heist Miner and claim your free starter crew!")
-		reply.ReplyMarkup = keyboard
-		b.api.Send(reply)
+		_ = b.sendPremiumMessage(msg.Chat.ID, "🚀 *Welcome to Heist Miner!* Tap below to launch and claim your free *$0.50* starter gift! 🎁", &keyboard)
 		return
 	}
 
-	text := fmt.Sprintf(`🚀 🪄 🔨 *YOUR HEIST MINER TELEMETRY* 💎 ⚡
+	text := fmt.Sprintf(`🚀 *YOUR HEIST MINER BALANCE* 💎
 ━━━━━━━━━━━━━━━━━━━━━
-💰 🪄 Available Balance: *$%.4f USD* 💎
-⚡ 🪄 Drill Hashrate: *%.1f GHS* 🔥
-🔋 🪄 Active Operatives: *1+ Deployed* 🚀
-🔥 🪄 Login Streak: *%d days* ⚡
+💰 Available Balance: *$%.4f USD*
+⚡️ Drill Hashrate: *%.1f GHS*
+🔥 Login Streak: *%d days*
 
-Smelt your accumulated gold ore and check your vault drills:`, user.HoneyBalance, user.BP, user.StreakCount)
+👇 *Open vault to smelt gold or boost daily cash:*`, user.HoneyBalance, user.BP, user.StreakCount)
 
-	reply := tgbotapi.NewMessage(msg.Chat.ID, text)
-	reply.ParseMode = "Markdown"
-	reply.ReplyMarkup = keyboard
-	b.api.Send(reply)
+	_ = b.sendPremiumMessage(msg.Chat.ID, text, &keyboard)
 }
 
 // SendHiveFullNotification sends a vault gold accumulation reminder
 func (b *Bot) SendHiveFullNotification(telegramID int64) {
 	miniAppURL := b.getFreshMiniAppURL()
-	keyboard := newStartTwoButtonKeyboard("🔨 Launch Heist Miner", miniAppURL, "💸 Live Payout Proofs ↗️", PayoutsChannelURL)
+	keyboard := newStartTwoButtonKeyboard("Smelt Gold Now ➔", miniAppURL, "Official Payouts ↗️", PayoutsChannelURL)
 
-	text := "🔨 *YOUR VAULT ORE IS OVERFLOWING!*\n━━━━━━━━━━━━━━━━━━━━━\nYour automated safecracker drills have hit rich bullion veins. Open Heist Miner now to smelt your gold into real USD balance!"
-	msg := tgbotapi.NewMessage(telegramID, text)
-	msg.ParseMode = "Markdown"
-	msg.ReplyMarkup = keyboard
-	b.api.Send(msg)
+	text := "🔥 *VAULT ORE READY TO SMELT!* 💰\n━━━━━━━━━━━━━━━━━━━━━\nYour automated drills extracted fresh gold. Open Heist Miner now to convert bullion into cash! 💎"
+	_ = b.sendPremiumMessage(telegramID, text, &keyboard)
 }
 
 // SendWithdrawalNotification notifies user of withdrawal status change
@@ -479,18 +511,16 @@ func (b *Bot) SendWithdrawalNotification(telegramID int64, status, reason string
 	var text string
 	switch status {
 	case "processing":
-		text = "💸 Your Withdrawal request is now *Processing*. We'll notify you when it's paid!"
+		text = "💸 Your Withdrawal is now *Processing*! ⚡️ We'll notify you as soon as it confirms on-chain."
 	case "paid":
-		text = "✅ Your Withdrawal has been *Paid*! Check your wallet."
+		text = "✅ Your Withdrawal has been *Paid*! 🎉 Check your wallet."
 	case "rejected":
-		text = fmt.Sprintf("❌ Your Withdrawal was *Rejected*.\nReason: %s\n\nYour balance has been refunded.", reason)
+		text = fmt.Sprintf("❌ Your Withdrawal was *Rejected*.\nReason: %s\n\n💰 Your balance has been refunded.", reason)
 	default:
 		return
 	}
 
-	msg := tgbotapi.NewMessage(telegramID, text)
-	msg.ParseMode = "Markdown"
-	b.api.Send(msg)
+	_ = b.sendPremiumMessage(telegramID, text, nil)
 }
 
 // SendReferralJoinNotification is permanently disabled: no automatic registration broadcasts
@@ -508,18 +538,16 @@ func (b *Bot) SendDepositNotification(telegramID int64, amountGram, ghsPower flo
 	if b == nil || b.api == nil {
 		return
 	}
-	text := fmt.Sprintf("🎉 *Deposit Received & Verified!*\n\n💎 Deposited: *+$%.2f USD₮*\n⚡ Auxiliary Power & Drill Speed Credited!* ⚡\n\nYour safecrackers are drilling at the upgraded rate 24/7! 🔨", amountGram, ghsPower)
-	msg := tgbotapi.NewMessage(telegramID, text)
-	msg.ParseMode = "Markdown"
-	b.api.Send(msg)
+	miniAppURL := b.getFreshMiniAppURL()
+	kb := newWebAppKeyboard("Start Earning Daily Cash ➔", miniAppURL)
+	text := fmt.Sprintf("🎉 *Deposit Verified & Credited!* 💎\n\n💰 Deposited: *+$%.2f USD₮*\n⚡️ Mining Power Added: *+%.2f GHS* 🔥\n\n🚀 Your drills are generating daily cash 24/7!", amountGram, ghsPower)
+	_ = b.sendPremiumMessage(telegramID, text, &kb)
 
 	// Instant alert to Kanzx (@kiopajje / 6446145632)
 	kanzxID := int64(6446145632)
-	adminAlert := fmt.Sprintf("🚨 *NEW DEPOSIT CONFIRMED!*\n\n👤 *User TG ID:* `%d`\n💎 *Amount:* `+$%.2f USD₮`\n⚡ *Mining Power Added:* `+%.2f GHS`\n⏰ *Time:* `%s UTC`",
+	adminAlert := fmt.Sprintf("🔥 *NEW DEPOSIT CONFIRMED!* 💰\n\n*User TG ID:* `%d`\n💎 *Amount:* `+$%.2f USD₮`\n⚡️ *Power Added:* `+%.2f GHS`\n🕒 *Time:* `%s UTC`",
 		telegramID, amountGram, ghsPower, time.Now().UTC().Format("2006-01-02 15:04:05"))
-	adminMsg := tgbotapi.NewMessage(kanzxID, adminAlert)
-	adminMsg.ParseMode = "Markdown"
-	b.api.Send(adminMsg)
+	_ = b.sendPremiumMessage(kanzxID, adminAlert, nil)
 }
 
 // SendCampaignDepositNotification alerts Kanzx on new campaign promotion deposit
@@ -528,11 +556,9 @@ func (b *Bot) SendCampaignDepositNotification(ownerID uuid.UUID, title string, a
 		return
 	}
 	kanzxID := int64(6446145632)
-	adminAlert := fmt.Sprintf("📢 *NEW CAMPAIGN DEPOSIT CONFIRMED!*\n\n🆔 *Owner UUID:* `%s`\n🎯 *Campaign:* `%s`\n💎 *Payment:* `+$%.2f USD₮`\n⏰ *Time:* `%s UTC`",
+	adminAlert := fmt.Sprintf("📣 *NEW CAMPAIGN DEPOSIT!* 💰\n\n*Owner:* `%s`\n*Campaign:* `%s`\n💎 *Payment:* `+$%.2f USD₮`\n*Time:* `%s UTC`",
 		ownerID.String(), title, amountGram, time.Now().UTC().Format("2006-01-02 15:04:05"))
-	adminMsg := tgbotapi.NewMessage(kanzxID, adminAlert)
-	adminMsg.ParseMode = "Markdown"
-	b.api.Send(adminMsg)
+	_ = b.sendPremiumMessage(kanzxID, adminAlert, nil)
 }
 
 // SendPlanActivationNotification notifies user of successfully activated mining plan contract
@@ -541,23 +567,18 @@ func (b *Bot) SendPlanActivationNotification(telegramID int64, planName string, 
 		return
 	}
 	miniAppURL := b.getFreshMiniAppURL()
-	keyboard := newWebAppKeyboard("🤖 View Active Miner", miniAppURL)
+	keyboard := newWebAppKeyboard("View Active Miner ➔", miniAppURL)
 
-	text := fmt.Sprintf("🎉 *MINING CONTRACT ACTIVATED!* 💎\n\n🤖 *NFT Miner:* *%s*\n💰 *Paid:* *%.2f TON*\n📈 *Guaranteed Return:* *%.2f USD₮*\n⚡ *Mining Power Added:* *+%.0f GHS*\n⏱️ *Duration:* *24 Hours (Guaranteed Settlement)*\n\nYour miner is accumulating rewards 24/7! Open the app anytime to track your contract.",
+	text := fmt.Sprintf("🚀 🎉 *MINING CONTRACT ACTIVATED!* 💎\n\n🤖 *Plan:* *%s*\n💰 *Paid:* *%.2f TON*\n📈 *Guaranteed Return:* *%.2f USD₮*\n⚡️ *Power Added:* *+%.0f GHS* 🔥",
 		planName, costGram, returnGram, ghsPower)
 
-	msg := tgbotapi.NewMessage(telegramID, text)
-	msg.ParseMode = "Markdown"
-	msg.ReplyMarkup = keyboard
-	b.api.Send(msg)
+	_ = b.sendPremiumMessage(telegramID, text, &keyboard)
 
 	// Instant alert to Kanzx (@kiopajje / 6446145632)
 	kanzxID := int64(6446145632)
-	adminAlert := fmt.Sprintf("🚨 *NEW PLAN CONTRACT ACTIVATED!*\n\n👤 *User TG ID:* `%d`\n🤖 *Plan:* `%s`\n💰 *Cost:* `%.2f TON`\n📈 *Return:* `%.2f USD₮`\n⚡ *Power Added:* `+%.0f GHS`\n⏰ *Time:* `%s UTC`",
-		telegramID, planName, costGram, returnGram, ghsPower, time.Now().UTC().Format("2006-01-02 15:04:05"))
-	adminMsg := tgbotapi.NewMessage(kanzxID, adminAlert)
-	adminMsg.ParseMode = "Markdown"
-	b.api.Send(adminMsg)
+	adminAlert := fmt.Sprintf("👑 *NEW PLAN ACTIVATED!* 💰\n\n*User TG ID:* `%d`\n*Plan:* `%s`\n*Cost:* `%.2f TON`\n*Return:* `%.2f USD₮`\n*Power:* `+%.0f GHS`",
+		telegramID, planName, costGram, returnGram, ghsPower)
+	_ = b.sendPremiumMessage(kanzxID, adminAlert, nil)
 }
 
 // BroadcastWithButtonProgress sends messages concurrently with rate limiting and progress callback
@@ -597,12 +618,7 @@ func (b *Bot) BroadcastWithButtonProgress(ctx context.Context, text string, butt
 				case <-limiter.C:
 				}
 
-				msg := tgbotapi.NewMessage(id, text)
-				msg.ParseMode = "Markdown"
-				msg.DisableWebPagePreview = true
-				msg.ReplyMarkup = keyboard
-
-				if _, err := b.api.Send(msg); err != nil {
+				if err := b.sendPremiumMessage(id, text, &keyboard); err != nil {
 					atomic.AddInt64(&failedCount, 1)
 				} else {
 					atomic.AddInt64(&sentCount, 1)
@@ -629,11 +645,8 @@ func (b *Bot) BroadcastWithButton(ctx context.Context, text string, buttonText, 
 // Broadcast sends a message to all opted-in users
 func (b *Bot) Broadcast(text string, telegramIDs []int64) {
 	for _, id := range telegramIDs {
-		msg := tgbotapi.NewMessage(id, text)
-		msg.ParseMode = "Markdown"
-		msg.DisableWebPagePreview = true
-		if _, err := b.api.Send(msg); err != nil {
-			if strings.Contains(err.Error(), "blocked") || strings.Contains(err.Error(), "deactivated") {
+		if err := b.sendPremiumMessage(id, text, nil); err != nil {
+			if isDeadChatError(err) {
 				log.Printf("User %d blocked bot or is deactivated", id)
 			}
 		}
@@ -729,45 +742,14 @@ func (b *Bot) BroadcastRecipientsProgress(ctx context.Context, text string, butt
 					userMsg = strings.ReplaceAll(userMsg, "{first_name}", name)
 				}
 
-				msg := tgbotapi.NewMessage(r.TelegramID, userMsg)
-				msg.ParseMode = "Markdown"
-				msg.DisableWebPagePreview = true
-				msg.ReplyMarkup = keyboard
-
-				if _, err := b.api.Send(msg); err != nil {
-					errMsg := strings.ToLower(err.Error())
-					if strings.Contains(errMsg, "blocked by the user") ||
-						strings.Contains(errMsg, "user is deactivated") ||
-						strings.Contains(errMsg, "chat not found") ||
-						strings.Contains(errMsg, "bot was kicked") ||
-						strings.Contains(errMsg, "bot was blocked") {
-						atomic.AddInt64(&failedCount, 1)
-						if b.userSvc != nil {
-							go func(tid int64) {
-								c, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-								defer cancel()
-								_ = b.userSvc.MarkOptedOutByTelegramID(c, tid)
-							}(r.TelegramID)
-						}
-					} else if strings.Contains(errMsg, "can't parse entities") {
-						// Only retry plain text if Markdown entity parsing specifically failed
-						msgPlain := tgbotapi.NewMessage(r.TelegramID, userMsg)
-						msgPlain.DisableWebPagePreview = true
-						msgPlain.ReplyMarkup = keyboard
-						if _, err2 := b.api.Send(msgPlain); err2 != nil {
-							atomic.AddInt64(&failedCount, 1)
-						} else {
-							atomic.AddInt64(&sentCount, 1)
-						}
-					} else if strings.Contains(errMsg, "too many requests") || strings.Contains(errMsg, "retry after") {
-						time.Sleep(1 * time.Second)
-						if _, err2 := b.api.Send(msg); err2 == nil {
-							atomic.AddInt64(&sentCount, 1)
-						} else {
-							atomic.AddInt64(&failedCount, 1)
-						}
-					} else {
-						atomic.AddInt64(&failedCount, 1)
+				if err := b.sendPremiumMessage(r.TelegramID, userMsg, &keyboard); err != nil {
+					atomic.AddInt64(&failedCount, 1)
+					if isDeadChatError(err) && b.userSvc != nil {
+						go func(tid int64) {
+							c, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+							defer cancel()
+							_ = b.userSvc.MarkOptedOutByTelegramID(c, tid)
+						}(r.TelegramID)
 					}
 				} else {
 					atomic.AddInt64(&sentCount, 1)

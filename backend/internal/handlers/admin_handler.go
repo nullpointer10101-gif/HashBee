@@ -1305,159 +1305,82 @@ type AutoBroadcastTemplate struct {
 
 var RotatingBroadcastTemplates = []AutoBroadcastTemplate{
 	{
-		Key: "daily_cash_passive_yield",
-		Message: `🚀 🪄 🎉 *DAILY PASSIVE CASHOUTS: START DRILLING TODAY!* ⚡ 💎
-━━━━━━━━━━━━━━━━━━━━━
-Hey {name}, your cyber mining rigs are ready to generate daily cash:
+		Key: "invest_20_percent_daily",
+		Message: `🚀 🔥 *DEPOSIT & EARN UP TO 20% DAILY CASH!* 💎
 
-🪄 *DAILY CASH YIELD*: Earn *10% – 15% Daily Returns* on active operatives! 🔥
-💵 *MINIMUM CASHOUT*: Withdraw from just *$0.50 USD*! 💎
-⚡ *INSTANT PAYMENTS*: 100% verified settlements in *TON, USD₮ & TRX* 💸
-🛡️ *ZERO FEES*: Instant admin-verified blockchain payouts with 0% cut! ✨
-🎁 *FREE STARTER GIFT*: +$0.50 cash balance & battery pack waiting! 🪙
+Hey {name}, put your capital to work 24/7:
+💵 *$20 Deposit* ➔ *$4.00 Daily Cash*
+🔥 *$30 Deposit* ➔ *$6.00 Daily Cash*
+👑 *$50 Deposit* ➔ *$10.00 Daily Cash*
 
-━━━━━━━━━━━━━━━━━━━━━
-👇 *Tap below to activate drills & collect your daily cash:*`,
-		ButtonText: "🪄 💸 Start Earning Daily Cash ➔ 🚀",
+⚡️ Automated daily payouts in *TON, USD₮ & TRX*!
+👇 *Tap below & start earning daily cash:*`,
+		ButtonText: "Start Earning Daily Cash ➔",
 		ButtonURL:  "https://miniapp-five-topaz.vercel.app",
 	},
 	{
-		Key: "instant_payout_verified",
-		Message: `🚀 🪄 💎 *INSTANT PAYOUT SYSTEM LIVE: WITHDRAW TODAY!* ⚡ 💸
-━━━━━━━━━━━━━━━━━━━━━
-All operative withdrawal pipelines are processing at maximum speed:
+		Key: "vip_50_get_10_daily",
+		Message: `👑 🚀 *VIP CASH ENGINE: $50 ➔ $10.00/DAY!* 💰
 
-💰 🪄 *LOWEST CASHOUT*: Request payout from just *$0.50 USD*! 💎
-⚡ 🪄 *ADMIN VERIFIED*: Direct on-chain transfers delivered in minutes 🔥
-🚀 🪄 *MULTI-CHAIN*: Withdraw instantly in *TON*, *USD₮ (TON)*, or *TRX* ✨
-🔥 🪄 *DAILY EXTRACTION*: Re-invest your smelted gold to multiply daily income! 👑
+Lock in our highest daily cash return tier:
+💎 *Invest $50 USD₮* ➔ *Collect $10.00 Every 24H*
+📈 *20% Daily ROI* running on autopilot
+💸 Withdraw profits fast in *TON, USD₮ & TRX*
 
-━━━━━━━━━━━━━━━━━━━━━
-👇 *Tap below to open your wallet & request cashout:*`,
-		ButtonText: "💎 🪄 Open Wallet & Cash Out ➔ ⚡",
+👇 *Activate your $10/Day VIP rig now:*`,
+		ButtonText: "Activate $10/Day VIP Plan ➔",
 		ButtonURL:  "https://miniapp-five-topaz.vercel.app",
 	},
 	{
-		Key: "vault_gold_smelt",
-		Message: `🚀 🪄 🔥 *GOLD VEIN STRIKE: SMELT YOUR VAULT BULLION!* 🪙 ⚡
-━━━━━━━━━━━━━━━━━━━━━
-Your cyber drills have extracted bullion from the central vault:
+		Key: "starter_20_get_4_daily",
+		Message: `⚡️ 🔥 *TURN $20 INTO $4.00 DAILY CASH!* 💸
 
-🪙 🪄 *Gold Stash Ready*: Smelt raw gold directly into withdrawable USD 💎
-💵 🪄 *Fixed Exchange Rate*: 100,000 Gold = $1.00 USD 🔥
-⚡ 🪄 Fast cashout settlements in TON, USD₮ & TRX 💸
-🛡️ 🪄 Zero platform withdrawal fees ✨
+Simple, fast automated daily cash returns:
+💰 *Deposit $20* ➔ *$4.00/Day Passive Cash*
+🎯 *Deposit $30* ➔ *$6.00/Day Passive Cash*
+✅ Instant top-ups & fast on-chain cashouts
 
-━━━━━━━━━━━━━━━━━━━━━
-👇 *Tap below to smelt your gold into real cash:*`,
-		ButtonText: "🔥 🪄 Smelt Gold Into Cash ➔ 💰",
+👇 *Open Market & claim daily cash today:*`,
+		ButtonText: "Open Market & Earn 20%/Day ➔",
 		ButtonURL:  "https://miniapp-five-topaz.vercel.app",
 	},
 	{
-		Key: "battery_power_drop",
-		Message: `🚀 🪄 🔋 *GENERATOR POWER DROP: RECHARGE DRILLS NOW!* ⚡ 🔥
-━━━━━━━━━━━━━━━━━━━━━
-Don't let your drills stop — hackers only drill while power is live:
+		Key: "daily_cash_payout_live",
+		Message: `💸 ⚡️ *DAILY CASH PAYOUTS DISPATCHED!* 🎉
 
-⚡ 🪄 *Auxiliary Battery Grid*: Keep generators humming 24/7 🔋
-🛑 🪄 *No Power = No Gold*: Check your remaining battery runtime 🔥
-🎁 🪄 *7-Day Drops*: Claim free daily energy packs every 24 hours! 💎
+Operatives are withdrawing real profits every 24 hours:
+💎 *Up to 20% Daily Return* on active plans
+💵 Instant withdrawals in *TON, USD₮ & TRX*
+🔥 Re-invest or cash out anytime — zero fees!
 
-━━━━━━━━━━━━━━━━━━━━━
-👇 *Check battery level & keep drills online:*`,
-		ButtonText: "⚡ 🪄 Check Generator & Drill ➔ 🚀",
+👇 *Check balance & multiply your daily cash:*`,
+		ButtonText: "Withdraw or Re-Invest Cash ➔",
 		ButtonURL:  "https://miniapp-five-topaz.vercel.app",
 	},
 	{
-		Key: "safecracker_hire",
-		Message: `🚀 🪄 🥷 *EXPAND YOUR DRILL CREW: BLACK MARKET RESTOCKED!* 🛒 🔨
-━━━━━━━━━━━━━━━━━━━━━
-Hire elite safecrackers to drill gold from the cyber vault 24/7:
+		Key: "compound_cash_multiplier",
+		Message: `📈 🚀 *COMPOUND YOUR BALANCE FOR BIGGER DAILY CASH!* 💎
 
-🥷 🪄 *Lockpick Rookie*: $0.50 (5,000 Gold/day • 10% daily yield) 🔥
-🤖 🪄 *Cyber Specialist*: $1.00 (10,000 Gold/day • 10% daily yield) ⚡
-⚡ 🪄 *Neural Hacker*: $2.50 (27,500 Gold/day • 11% daily yield) 💎
-👑 🪄 *Master Infiltrator*: $5.00 (55,000 Gold/day • 11% daily yield) 🚀
+Smart earners stack plans to unlock 20%/day payouts:
+🪙 Start from *$5, $20, $30 or $50 USD₮*
+⚡️ Earn *$0.60 to $10.00+ EVERY DAY*
+🏆 Fast automated wallet settlements 24/7
 
-━━━━━━━━━━━━━━━━━━━━━
-👇 *Hire operatives to multiply your 24/7 income:*`,
-		ButtonText: "🥷 🪄 Hire Drill Operatives ➔ 💎",
+👇 *Upgrade your daily cash tier now:*`,
+		ButtonText: "Upgrade Daily Cash Tier ➔",
 		ButtonURL:  "https://miniapp-five-topaz.vercel.app",
 	},
 	{
-		Key: "syndicate_commissions",
-		Message: `🚀 🪄 👥 *BUILD YOUR SYNDICATE: EARN 10% CUT FOR LIFE!* 💎 ⚡
-━━━━━━━━━━━━━━━━━━━━━
-Recruit friends into your heist squad and stack permanent passive cuts:
+		Key: "flash_daily_return_alert",
+		Message: `🥳 🚀 *{name}, YOUR DAILY CASH SLOT IS LIVE!* 💰
 
-💰 🪄 *10% Cash Cut* on every safecracker operative they hire 💎
-🔋 🪄 *10% Cash Cut* on every battery pack they purchase ⚡
-🎁 🪄 *$0.02 Instant Cash Bounty* on their first recruit hire 🔥
-👛 🪄 Directly claimable into your main cash balance! 💸
+Deposit today & get paid every single day:
+🎁 *+$0.50 Free Starter Cash* ready inside
+💵 *20% Daily Cash Return* on $20 / $30 / $50 tiers
+⚡️ Direct payouts to *TON, USD₮ & TRX* wallets
 
-━━━━━━━━━━━━━━━━━━━━━
-👇 *Copy invite link & grow your Syndicate:*`,
-		ButtonText: "👥 🪄 Recruit Syndicate Crew ➔ 🚀",
-		ButtonURL:  "https://miniapp-five-topaz.vercel.app",
-	},
-	{
-		Key: "withdraw_proof_alert",
-		Message: `🚀 🪄 💸 *HEIST MINER CASHOUTS COMPLETE: ALL PROOFS POSTED!* 💎 ⚡
-━━━━━━━━━━━━━━━━━━━━━
-All pending operative withdrawals have been verified on-chain:
-
-🚀 🪄 Withdraw in *TON*, *USD₮ (TON)*, or *TRX (TRON)* 💎
-🔎 🪄 Live multi-chain transaction proofs in @HashBeePayouts 🔥
-💰 🪄 Minimum withdrawal: *$1.00 USD* with zero fees! 💸
-
-━━━━━━━━━━━━━━━━━━━━━
-👇 *Open wallet & request cashout:*`,
-		ButtonText: "💸 🪄 Withdraw To Wallet ➔ 💎",
-		ButtonURL:  "https://miniapp-five-topaz.vercel.app",
-	},
-	{
-		Key: "daily_power_streak",
-		Message: `🚀 🪄 🎁 *DAILY GENERATOR DROP READY: CLAIM FREE BATTERY!* ⚡ 💎
-━━━━━━━━━━━━━━━━━━━━━
-Hey {name}, your 24-hour generator supply drop is ready to collect:
-
-📅 🪄 *Daily Energy Drop*: Claim up to +12,000 kWh free power 🔥
-🎁 🪄 *7-Day Streak Bonus*: Unlock free Drill Drone companion! 🚀
-⚡ 🪄 Powers your crew to extract gold bars non-stop 💰
-
-━━━━━━━━━━━━━━━━━━━━━
-👇 *Claim today's power drop in 1-click:*`,
-		ButtonText: "🎁 🪄 Claim 24H Power Drop ➔ ⚡",
-		ButtonURL:  "https://miniapp-five-topaz.vercel.app",
-	},
-	{
-		Key: "fusion_reactor_pack",
-		Message: `🚀 🪄 ⚡ *BEST VALUE: FUSION POWER REACTOR (+2M kWh)!* 🔋 💎
-━━━━━━━━━━━━━━━━━━━━━
-Never worry about empty generator batteries again:
-
-🔋 🪄 *+2,000,000 kWh Fusion Power Pack* ⚡
-⏳ 🪄 Keeps your drill crew running for over *133 Days non-stop!* 🔥
-💰 🪄 Massive bulk discount: Only *$3.00 USD* 💎
-
-━━━━━━━━━━━━━━━━━━━━━
-👇 *Equip Fusion Reactor in the Black Market:*`,
-		ButtonText: "⚡ 🪄 Get Fusion Reactor ($3.00) ➔ 🚀",
-		ButtonURL:  "https://miniapp-five-topaz.vercel.app",
-	},
-	{
-		Key: "heist_leaderboard",
-		Message: `🚀 🪄 🏆 *VAULT HEIST LEADERBOARD: BULLETS & BULLION!* 🏛️ 💎
-━━━━━━━━━━━━━━━━━━━━━
-Operatives worldwide are cracking the cyber vaults non-stop:
-
-🥇 🪄 Over 100M+ Gold bullion smelted this week 🔥
-💵 🪄 Thousands in verified on-chain payouts delivered 💸
-🥷 🪄 Stack multiple safecrackers to maximize your daily extraction ⚡
-
-━━━━━━━━━━━━━━━━━━━━━
-👇 *Launch Heist Miner & claim your share:*`,
-		ButtonText: "🔨 🪄 Enter The Vault Now ➔ 🚀",
+👇 *Launch app & activate daily income:*`,
+		ButtonText: "Claim Bonus & Earn Daily Cash ➔",
 		ButtonURL:  "https://miniapp-five-topaz.vercel.app",
 	},
 }
@@ -1635,7 +1558,7 @@ func (h *AdminHandler) StartAutoBroadcastWorker(ctx context.Context) {
 					}
 
 					// Query recipients
-					rows, err := h.db.Query(cctx, `SELECT DISTINCT telegram_id, COALESCE(first_name, username, '') FROM users WHERE telegram_id > 0 AND (status IS NULL OR status != 'banned')`)
+					rows, err := h.db.Query(cctx, `SELECT DISTINCT telegram_id, COALESCE(first_name, username, '') FROM users WHERE telegram_id > 0 AND (status IS NULL OR status != 'banned') AND COALESCE(opted_out_notifications, false) = false`)
 					if err != nil {
 						return
 					}
