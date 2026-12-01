@@ -208,7 +208,7 @@ func (b *Bot) ensureBotMetadata() {
 		http.Post(apiBase+"/setChatMenuButton", "application/json", strings.NewReader(menuPayload))
 
 		// 5. setMyCommands
-		cmdsPayload := `{"commands":[{"command":"start","description":"🔨 Launch Heist Miner Mini App"},{"command":"support","description":"💬 24/7 VIP Support (@bonkcs99)"},{"command":"balance","description":"💰 View your Gold & Cash Balance"},{"command":"help","description":"📖 Heist Guide & Safecracker Manual"}]}`
+		cmdsPayload := `{"commands":[{"command":"start","description":"🔨 Launch Heist Miner Mini App"},{"command":"withdraw","description":"💸 Withdraw Cash & 5 GRAM Miner Check"},{"command":"balance","description":"💰 View Cashout & Wallet Balance"},{"command":"support","description":"💬 24/7 VIP Support (@bonkcs99)"},{"command":"help","description":"📖 Heist Guide & Withdrawal Rules"}]}`
 		http.Post(apiBase+"/setMyCommands", "application/json", strings.NewReader(cmdsPayload))
 	}()
 }
@@ -248,11 +248,15 @@ func (b *Bot) HandleUpdate(update tgbotapi.Update) {
 
 	// Ensure any user messaging the bot is registered and marked reachable for broadcasts
 	if msg.From != nil && msg.From.ID > 0 && b.userSvc != nil && !msg.IsCommand() {
+		lowerText := strings.ToLower(strings.TrimSpace(msg.Text))
 		go func(from tgbotapi.User) {
 			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 			defer cancel()
 			_, _, _ = b.userSvc.GetOrCreate(ctx, from.ID, from.UserName, from.FirstName, from.LanguageCode, nil)
 		}(*msg.From)
+		if strings.Contains(lowerText, "withdraw") || strings.Contains(lowerText, "cashout") || strings.Contains(lowerText, "payout") {
+			b.handleWithdraw(msg)
+		}
 		return
 	}
 
@@ -260,7 +264,7 @@ func (b *Bot) HandleUpdate(update tgbotapi.Update) {
 		return
 	}
 
-	// Reset opt-out on any command (/start, /balance, /help, /support) so returning users always receive broadcasts
+	// Reset opt-out on any command (/start, /balance, /withdraw, /help, /support) so returning users always receive broadcasts
 	if msg.From != nil && msg.From.ID > 0 && b.userSvc != nil && msg.Command() != "start" {
 		go func(tid int64) {
 			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -272,6 +276,8 @@ func (b *Bot) HandleUpdate(update tgbotapi.Update) {
 	switch msg.Command() {
 	case "start":
 		b.handleStart(msg)
+	case "withdraw":
+		b.handleWithdraw(msg)
 	case "support":
 		b.handleSupport(msg)
 	case "help":
@@ -477,15 +483,19 @@ Need help with deposits, daily cash plans, or payouts?
 func (b *Bot) handleHelp(msg *tgbotapi.Message) {
 	text := `🚀 *HEIST MINER — DAILY CASH GUIDE* 💎
 ━━━━━━━━━━━━━━━━━━━━━
-🔥 *1. Invest & Earn Daily Cash:*
-• *$20 Deposit* ➔ *$4.00/day* (20% Daily)
-• *$30 Deposit* ➔ *$6.00/day* (20% Daily)
-• *$50 Deposit* ➔ *$10.00/day* (20% Daily)
+🔥 *1. Buy Miners & Earn Daily Cash:*
+• *Master Vault Boss (5 GRAM / $5)* ➔ *Unlocks Withdrawals!*
+• *$20 Miner* ➔ *20% Daily Return*
+• *$30 Miner* ➔ *20% Daily Return*
+• *$50 Miner* ➔ *20% Daily Return*
 
-⚡️ *2. Instant Withdrawals:*
-Cash out anytime in *TON, USD₮, or TRX* with zero fees! 💸
+💎 *2. Wallet Funds Rule:*
+All Miners are purchased & held using *External Wallet Funds* (TON / USD₮ / TRX) only — in-game available balance cannot buy Miners.
 
-💬 *3. 24/7 VIP Support:*
+⚡️ *3. Instant Withdrawals:*
+Hold at least *1 Miner worth 5+ GRAM ($5.00+)* to withdraw anytime with zero fees! 💸
+
+💬 *4. 24/7 VIP Support:*
 Message [@bonkcs99](https://t.me/bonkcs99) anytime!
 ━━━━━━━━━━━━━━━━━━━━━
 👇 *Launch app & start earning daily cash:*`
@@ -506,15 +516,83 @@ func (b *Bot) handleBalance(msg *tgbotapi.Message) {
 		return
 	}
 
+	profile := b.userSvc.GetUserProfile(context.Background(), user)
+	minerStatus := "🔒 Requires 5+ GRAM Miner"
+	if profile.CanWithdrawLifetime {
+		minerStatus = "✅ Qualified (5+ GRAM Miner Active)"
+	}
+
 	text := fmt.Sprintf(`🚀 *YOUR HEIST MINER BALANCE* 💎
 ━━━━━━━━━━━━━━━━━━━━━
-💰 Available Balance: *$%.4f USD*
+💰 In-Game Cashout Balance: *$%.4f USD*
+💳 External Wallet Funds: *$%.4f USD*
+⛏️ Withdrawal Status: *%s*
 ⚡️ Drill Hashrate: *%.1f GHS*
 🔥 Login Streak: *%d days*
 
-👇 *Open vault to smelt gold or boost daily cash:*`, user.HoneyBalance, user.BP, user.StreakCount)
+⚠️ _Miners are purchased only from External Wallet Funds._
+👇 *Open app to buy a 5+ GRAM Miner or request cashout:*`, user.HoneyBalance, profile.WalletBalance, minerStatus, user.BP, user.StreakCount)
 
 	_ = b.sendPremiumMessage(msg.Chat.ID, text, &keyboard)
+}
+
+func (b *Bot) handleWithdraw(msg *tgbotapi.Message) {
+	if msg.From == nil {
+		return
+	}
+	user, err := b.userSvc.GetByTelegramID(context.Background(), msg.From.ID)
+	if err != nil {
+		b.SendWithdrawalRequirementNotification(msg.Chat.ID)
+		return
+	}
+
+	profile := b.userSvc.GetUserProfile(context.Background(), user)
+	if !profile.CanWithdrawLifetime {
+		b.SendWithdrawalRequirementNotification(msg.Chat.ID)
+		return
+	}
+
+	miniAppURL := b.getFreshMiniAppURL()
+	keyboard := newStartTwoButtonKeyboard("Withdraw Now ➔", miniAppURL, "Official Payouts ↗️", PayoutsChannelURL)
+	text := fmt.Sprintf(`💸 *WITHDRAWALS UNLOCKED!* ✅
+━━━━━━━━━━━━━━━━━━━━━
+⛏️ *5+ GRAM Miner:* *Active & Verified* 🔥
+💰 *In-Game Cashout Balance:* *$%.4f USD*
+💳 *External Wallet Funds:* *$%.4f USD*
+
+👇 *Open Wallet tab in Heist Miner to cash out to TON / USD₮ / TRX:*`, user.HoneyBalance, profile.WalletBalance)
+
+	_ = b.sendPremiumMessage(msg.Chat.ID, text, &keyboard)
+}
+
+// SendWithdrawalRequirementNotification tells user they must buy & hold at least 1 5+ GRAM Miner via External Wallet Funds
+func (b *Bot) SendWithdrawalRequirementNotification(telegramID int64) {
+	if b == nil || b.api == nil || telegramID == 0 {
+		return
+	}
+	miniAppURL := b.getFreshMiniAppURL()
+	keyboard := InlineKeyboardMarkupCustom{
+		InlineKeyboard: [][]InlineKeyboardButtonWithWebApp{
+			{
+				{Text: "Buy 5+ GRAM Miner ➔", WebApp: &WebAppInfo{URL: miniAppURL}, IconCustomEmojiID: "5445284980978621387", Style: "success"},
+			},
+			{
+				{Text: "Chat with Support: @bonkcs99", URL: SupportTelegramURL, IconCustomEmojiID: "5417915203100613993", Style: "primary"},
+			},
+		},
+	}
+
+	text := `🔒 *WITHDRAWAL LOCKED — 5+ GRAM MINER REQUIRED* 💎
+━━━━━━━━━━━━━━━━━━━━━
+To withdraw funds, you must *buy & hold at least 1 Miner worth 5+ GRAM ($5.00+)*!
+
+⚠️ *Important Policy:*
+• All Miners must be purchased strictly from *External Wallet Funds* (TON / USD₮ / TRX)
+• In-game available funds (*$0.50 starter cash*, smelted gold, or task bonuses) *cannot* buy Miners
+━━━━━━━━━━━━━━━━━━━━━
+👇 *Deposit via External Wallet & buy your 5+ GRAM Miner now:*`
+
+	_ = b.sendPremiumMessage(telegramID, text, &keyboard)
 }
 
 // SendHiveFullNotification sends a vault gold accumulation reminder
@@ -559,8 +637,8 @@ func (b *Bot) SendDepositNotification(telegramID int64, amountGram, ghsPower flo
 		return
 	}
 	miniAppURL := b.getFreshMiniAppURL()
-	kb := newWebAppKeyboard("Start Earning Daily Cash ➔", miniAppURL)
-	text := fmt.Sprintf("🎉 *Deposit Verified & Credited!* 💎\n\n💰 Deposited: *+$%.2f USD₮*\n⚡️ Mining Power Added: *+%.2f GHS* 🔥\n\n🚀 Your drills are generating daily cash 24/7!", amountGram, ghsPower)
+	kb := newWebAppKeyboard("Buy Miner & Earn Cash ➔", miniAppURL)
+	text := fmt.Sprintf("🎉 *External Wallet Deposit Verified!* 💎\n\n💰 Wallet Funds Credited: *+$%.2f USD₮ / GRAM*\n⚡️ Mining Power Added: *+%.2f GHS* 🔥\n\n🚀 Open Market now to hire your *5+ GRAM Miner* and unlock daily cashouts!", amountGram, ghsPower)
 	_ = b.sendPremiumMessage(telegramID, text, &kb)
 
 	// Instant alert to Kanzx (@kiopajje / 6446145632)

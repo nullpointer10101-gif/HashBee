@@ -88,10 +88,11 @@ func (h *VaultHandler) BuyCrew(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, gin.H{
-		"success":     true,
-		"crew":        crew,
-		"new_balance": newBalance,
-		"message":     "Safecracker hired successfully",
+		"success":        true,
+		"crew":           crew,
+		"wallet_balance": newBalance,
+		"new_balance":    newBalance,
+		"message":        "Safecracker hired successfully",
 	})
 }
 

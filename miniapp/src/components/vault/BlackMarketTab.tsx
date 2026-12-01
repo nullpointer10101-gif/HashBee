@@ -18,6 +18,9 @@ interface BlackMarketTabProps {
   crewCounts: Record<SafecrackerId, number>;
   powerKwh: number;
   dailyGoldRate: number;
+  walletBalance: number;
+  inGameBalance: number;
+  onTopUpWallet: () => void;
   onBuySafecracker: (unit: SafecrackerUnit) => void;
   onBuyBattery: (pack: BatteryPackItem) => void;
 }
@@ -28,6 +31,9 @@ export default function BlackMarketTab({
   crewCounts,
   powerKwh,
   dailyGoldRate,
+  walletBalance,
+  inGameBalance,
+  onTopUpWallet,
   onBuySafecracker,
   onBuyBattery,
 }: BlackMarketTabProps) {
@@ -66,10 +72,32 @@ export default function BlackMarketTab({
 
       {subTab === 'safecrackers' ? (
         <div className="space-y-3.5">
-          {/* Sub-headline */}
-          <p className="text-xs text-[#94a3b8] leading-relaxed px-0.5">
-            Every safecracker cracks gold continuously while battery is live. Buy duplicates to stack speed.
-          </p>
+          {/* Wallet-Only Purchase & 5+ GRAM Withdrawal Unlock Banner */}
+          <div className="rounded-2xl bg-[#13191b] border border-[#f59e0b]/35 p-3 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-[#94a3b8]">
+                  External Wallet Funds (For Miners)
+                </div>
+                <div
+                  className="text-base font-black text-[#fbbf24] tabular-nums"
+                  style={{ fontFamily: 'var(--font-mono), monospace' }}
+                >
+                  ${walletBalance.toFixed(2)} USD
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={onTopUpWallet}
+                className="px-3 py-1.5 rounded-xl bg-[#10b981] hover:bg-[#059669] text-[#062e22] font-black text-xs shrink-0 cursor-pointer transition-colors"
+              >
+                + Deposit Wallet
+              </button>
+            </div>
+            <p className="text-[11px] text-[#cbd5e1] leading-snug">
+              All Miners must be purchased from <span className="text-white font-bold">External Wallet Funds</span> (in-game balance <span className="font-mono text-[#94a3b8]">${inGameBalance.toFixed(2)}</span> cannot buy miners). Buy &amp; hold <span className="text-[#34d399] font-bold">1 × 5+ GRAM ($5+) Miner</span> to unlock withdrawals.
+            </p>
+          </div>
 
           {/* 2-Column Safecrackers Grid */}
           <div className="grid grid-cols-2 gap-3">
@@ -122,6 +150,11 @@ export default function BlackMarketTab({
                     <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-black tracking-tight">
                       <span>+${unit.usdPerDay.toFixed(unit.usdPerDay < 0.1 ? 2 : unit.usdPerDay === 0.275 ? 3 : 2)}/day</span>
                     </div>
+                    {unit.priceUsd >= 5 && (
+                      <div className="text-[10px] font-extrabold text-[#fbbf24] bg-[#f59e0b]/10 border border-[#f59e0b]/25 rounded-full px-2 py-0.5 inline-block">
+                        🔓 Unlocks Cashouts
+                      </div>
+                    )}
                     <div
                       className="text-[10px] text-[#94a3b8] truncate font-medium tabular-nums"
                       style={{ fontFamily: 'var(--font-mono), monospace' }}

@@ -236,6 +236,10 @@ interface InsufficientBalanceModalProps {
   itemName: string;
   requiredUsd: number;
   currentUsd: number;
+  title?: string;
+  subtitle?: string;
+  balanceLabel?: string;
+  ctaLabel?: string;
   onClose: () => void;
   onGoToDeposit: () => void;
 }
@@ -245,6 +249,10 @@ export function InsufficientBalanceModal({
   itemName,
   requiredUsd,
   currentUsd,
+  title,
+  subtitle,
+  balanceLabel,
+  ctaLabel,
   onClose,
   onGoToDeposit,
 }: InsufficientBalanceModalProps) {
@@ -268,10 +276,14 @@ export function InsufficientBalanceModal({
                 </div>
                 <div>
                   <h3 className="text-base font-extrabold text-white">
-                    Not Enough Balance
+                    {title || 'Not Enough Balance'}
                   </h3>
                   <p className="text-xs text-[#94a3b8]">
-                    Cannot unlock <span className="text-white font-semibold">{itemName}</span>
+                    {subtitle || (
+                      <>
+                        Cannot unlock <span className="text-white font-semibold">{itemName}</span>
+                      </>
+                    )}
                   </p>
                 </div>
               </div>
@@ -299,7 +311,7 @@ export function InsufficientBalanceModal({
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-[#94a3b8]">Your Vault Balance:</span>
+                <span className="text-[#94a3b8]">{balanceLabel || 'Your Vault Balance:'}</span>
                 <span
                   className="font-extrabold text-[#fbbf24] tabular-nums"
                   style={{ fontFamily: 'var(--font-mono), monospace' }}
@@ -329,7 +341,7 @@ export function InsufficientBalanceModal({
                 className="w-full min-h-[48px] rounded-xl bg-gradient-to-r from-[#ea580c] via-[#f59e0b] to-[#fbbf24] text-[#0a0d0e] font-extrabold text-sm flex items-center justify-center gap-2 shadow-[0_6px_18px_rgba(245,158,11,0.28)] cursor-pointer"
               >
                 <Wallet className="w-4 h-4 stroke-[2.5]" />
-                <span>Top Up Wallet (TON / USDT / TRX)</span>
+                <span>{ctaLabel || 'Top Up Wallet (TON / USDT / TRX)'}</span>
               </motion.button>
 
               <button

@@ -590,8 +590,9 @@ func (s *UserService) GetUserProfile(ctx context.Context, user *models.User) *mo
 	var plansPurchased int
 	_ = s.db.QueryRow(ctx, `
 		SELECT (
-			(SELECT COUNT(*) FROM user_plans WHERE user_id = $1) +
-			(SELECT COUNT(*) FROM transactions WHERE user_id = $1 AND type = 'plan_purchase')
+			(SELECT COUNT(*) FROM user_plans WHERE user_id = $1 AND cost_gram >= 5.0) +
+			(SELECT COUNT(*) FROM user_crew WHERE user_id = $1 AND cost_usd >= 5.0 AND count >= 1) +
+			(SELECT COUNT(*) FROM transactions WHERE user_id = $1 AND type IN ('crew_purchase', 'plan_purchase') AND amount >= 5.0)
 		)
 	`, user.ID).Scan(&plansPurchased)
 
@@ -626,7 +627,8 @@ func (s *UserService) GetUserProfile(ctx context.Context, user *models.User) *mo
 	`, user.ID).Scan(&validInvites)
 
 	var walletAddr, walletNet *string
-	_ = s.db.QueryRow(ctx, `SELECT wallet_address, wallet_network FROM users WHERE id = $1`, user.ID).Scan(&walletAddr, &walletNet)
+	var walletBalance float64
+	_ = s.db.QueryRow(ctx, `SELECT wallet_address, wallet_network, COALESCE(wallet_balance, 0) FROM users WHERE id = $1`, user.ID).Scan(&walletAddr, &walletNet, &walletBalance)
 	wAddr := ""
 	if walletAddr != nil {
 		wAddr = *walletAddr
@@ -636,7 +638,8 @@ func (s *UserService) GetUserProfile(ctx context.Context, user *models.User) *mo
 		wNet = *walletNet
 	}
 
-	canWithdraw := (oneTimeGranted || plansPurchased >= 1)
+	has5GramMiner := plansPurchased >= 1
+	canWithdraw := (oneTimeGranted || has5GramMiner)
 
 	return &models.UserProfile{
 		ID:                       user.ID,
@@ -645,6 +648,8 @@ func (s *UserService) GetUserProfile(ctx context.Context, user *models.User) *mo
 		FirstName:                user.FirstName,
 		BP:                       user.BP,
 		HoneyBalance:             user.HoneyBalance,
+		WalletBalance:            walletBalance,
+		Has5GramMiner:            has5GramMiner,
 		SpinBalance:              user.SpinBalance,
 		Hive:                     hive,
 		StreakCount:              user.StreakCount,

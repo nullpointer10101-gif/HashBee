@@ -238,7 +238,7 @@ func main() {
 	// Handlers
 	userHandler := handlers.NewUserHandler(cfg, userSvc, referralSvc, depositSvc, tgBot)
 	missionHandler := handlers.NewMissionHandler(missionSvc, referralSvc)
-	withdrawalHandler := handlers.NewWithdrawalHandler(withdrawalSvc)
+	withdrawalHandler := handlers.NewWithdrawalHandler(withdrawalSvc, tgBot)
 	campaignHandler := handlers.NewCampaignHandler(campaignSvc)
 	viralBountyHandler := handlers.NewViralBountyHandler(viralBountySvc)
 	vaultHandler := handlers.NewVaultHandler(vaultSvc, cfg.BotUsername)

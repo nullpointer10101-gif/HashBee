@@ -5,6 +5,8 @@ export interface User {
   first_name: string
   last_name: string
   honey_balance: number
+  wallet_balance?: number
+  has_5gram_miner?: boolean
   bee_power: number
   max_hive_capacity: number
   current_unclaimed_honey: number

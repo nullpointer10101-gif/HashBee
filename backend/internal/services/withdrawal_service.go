@@ -28,19 +28,19 @@ type WithdrawalRequest struct {
 	Amount  float64 `json:"amount" binding:"required,gt=0"`
 }
 
-// IsUserQualified checks if a user holds at least 1 heist operative, NFT miner plan, or has one-time grant
+// IsUserQualified checks if a user buys & holds at least 1 Miner >= 5 GRAM ($5.00+), 5+ GRAM plan, or has one-time admin grant
 func (s *WithdrawalService) IsUserQualified(ctx context.Context, userID uuid.UUID) (bool, int, int, bool) {
 	var oneTimeGranted bool
 	_ = s.db.QueryRow(ctx, `SELECT COALESCE(one_time_withdrawal_granted, false) FROM users WHERE id = $1`, userID).Scan(&oneTimeGranted)
 
 	var crewsCount int
-	_ = s.db.QueryRow(ctx, `SELECT COUNT(*) FROM user_crew WHERE user_id = $1`, userID).Scan(&crewsCount)
+	_ = s.db.QueryRow(ctx, `SELECT COUNT(*) FROM user_crew WHERE user_id = $1 AND cost_usd >= 5.0 AND count >= 1`, userID).Scan(&crewsCount)
 
 	var plansPurchased int
 	_ = s.db.QueryRow(ctx, `
 		SELECT (
-			(SELECT COUNT(*) FROM user_plans WHERE user_id = $1) +
-			(SELECT COUNT(*) FROM transactions WHERE user_id = $1 AND type = 'plan_purchase')
+			(SELECT COUNT(*) FROM user_plans WHERE user_id = $1 AND cost_gram >= 5.0) +
+			(SELECT COUNT(*) FROM transactions WHERE user_id = $1 AND type IN ('plan_purchase', 'crew_purchase') AND amount >= 5.0)
 		)
 	`, userID).Scan(&plansPurchased)
 
@@ -50,14 +50,14 @@ func (s *WithdrawalService) IsUserQualified(ctx context.Context, userID uuid.UUI
 			SELECT COUNT(DISTINCT r.referred_id) FROM referrals r
 			WHERE r.referrer_id = $1
 			  AND (
-				EXISTS (SELECT 1 FROM user_plans up WHERE up.user_id = r.referred_id)
-				OR EXISTS (SELECT 1 FROM user_crew uc WHERE uc.user_id = r.referred_id)
-				OR EXISTS (SELECT 1 FROM transactions t WHERE t.user_id = r.referred_id AND t.type = 'plan_purchase')
+				EXISTS (SELECT 1 FROM user_plans up WHERE up.user_id = r.referred_id AND up.cost_gram >= 5.0)
+				OR EXISTS (SELECT 1 FROM user_crew uc WHERE uc.user_id = r.referred_id AND uc.cost_usd >= 5.0 AND uc.count >= 1)
+				OR EXISTS (SELECT 1 FROM transactions t WHERE t.user_id = r.referred_id AND t.type IN ('plan_purchase', 'crew_purchase') AND t.amount >= 5.0)
 			  )
 		`, userID).Scan(&friendPlansPurchased)
 	}
 
-	// User must hold at least 1 Heist Operative or NFT Miner Plan directly (or have one-time admin grant)
+	// User must buy & hold at least 1 Miner worth >= 5 GRAM ($5.00+) directly (or have one-time admin grant)
 	qualified := oneTimeGranted || crewsCount >= 1 || plansPurchased >= 1
 	return qualified, crewsCount + plansPurchased, friendPlansPurchased, oneTimeGranted
 }
@@ -132,10 +132,10 @@ func (s *WithdrawalService) CreateWithdrawal(ctx context.Context, userID uuid.UU
 		return nil, fmt.Errorf("only earned rewards (vault gold smelt, daily plans & referrals) can be withdrawn. Available withdrawable earnings: %.4f USDT", maxWithdrawable)
 	}
 
-	// Check Lifetime Withdrawal Qualification (Must hold >= 1 Operative or NFT Miner)
+	// Check Lifetime Withdrawal Qualification (Must buy & hold >= 1 Miner worth 5+ GRAM / $5.00+)
 	qualified, _, _, _ := s.IsUserQualified(ctx, userID)
 	if !qualified {
-		return nil, fmt.Errorf("QUALIFICATION_REQUIRED: To unlock cashouts, you must hire at least 1 Heist Operative (starts from $0.50 USD / Lockpick Rookie)")
+		return nil, fmt.Errorf("QUALIFICATION_REQUIRED: To withdraw funds, you must buy & hold at least 1 Miner worth 5+ GRAM ($5.00+) using External Wallet Funds (in-game funds cannot buy miners).")
 	}
 
 	// Check cooldown
@@ -323,15 +323,17 @@ func (s *WithdrawalService) AutoRefundUnqualifiedPendingWithdrawals(ctx context.
 				FROM withdrawals w
 				WHERE w.status = 'pending'
 				  AND w.user_id NOT IN (
-					  SELECT user_id FROM user_plans
+					  SELECT user_id FROM user_plans WHERE cost_gram >= 5.0
 					  UNION
-					  SELECT user_id FROM transactions WHERE type = 'plan_purchase'
+					  SELECT user_id FROM user_crew WHERE cost_usd >= 5.0 AND count >= 1
+					  UNION
+					  SELECT user_id FROM transactions WHERE type IN ('plan_purchase', 'crew_purchase') AND amount >= 5.0
 					  UNION
 					  SELECT id FROM users WHERE COALESCE(one_time_withdrawal_granted, false) = true
 				  )
 			LOOP
 				UPDATE withdrawals
-				SET status = 'rejected', reason = 'Requirement: Activate 1 NFT Miner Plan (Balance refunded)', updated_at = NOW()
+				SET status = 'rejected', reason = 'Requirement: Buy & hold at least 1 Miner worth 5+ GRAM via External Wallet (Balance refunded)', updated_at = NOW()
 				WHERE id = r.id;
 
 				UPDATE users

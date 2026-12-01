@@ -614,11 +614,17 @@ func (s *DepositService) activatePlanViaDeposit(ctx context.Context, telegramID 
 		return false, fmt.Errorf("failed to insert transaction: %w", err)
 	}
 
-	// Grant mining hashrate (1 TON = 520 GHS) and unlock withdrawal gate
+	// Grant mining hashrate (1 TON = 520 GHS); only >= 5 GRAM unlocks withdrawals
 	powerGained := costGRAM * 520.0
-	_, err = tx.Exec(ctx,
-		`UPDATE users SET bp = bp + $1, one_time_withdrawal_granted = true, updated_at = NOW() WHERE id = $2`,
-		powerGained, userID)
+	if costGRAM >= 5.0 {
+		_, err = tx.Exec(ctx,
+			`UPDATE users SET bp = bp + $1, one_time_withdrawal_granted = true, updated_at = NOW() WHERE id = $2`,
+			powerGained, userID)
+	} else {
+		_, err = tx.Exec(ctx,
+			`UPDATE users SET bp = bp + $1, updated_at = NOW() WHERE id = $2`,
+			powerGained, userID)
+	}
 	if err != nil {
 		log.Printf("⚠️ [DepositService] Failed to update user power for %d: %v", telegramID, err)
 	}
@@ -659,8 +665,8 @@ func (s *DepositService) creditUserDeposit(ctx context.Context, telegramID int64
 
 	// 2. Lock user row
 	var userID uuid.UUID
-	var currentHoney, currentBP float64
-	err = tx.QueryRow(ctx, "SELECT id, honey_balance, bp FROM users WHERE telegram_id = $1 FOR UPDATE", telegramID).Scan(&userID, &currentHoney, &currentBP)
+	var currentWallet, currentBP float64
+	err = tx.QueryRow(ctx, "SELECT id, COALESCE(wallet_balance, 0), bp FROM users WHERE telegram_id = $1 FOR UPDATE", telegramID).Scan(&userID, &currentWallet, &currentBP)
 	if err != nil {
 		// User does not exist yet
 		return false, fmt.Errorf("user %d not found in database", telegramID)
@@ -669,16 +675,16 @@ func (s *DepositService) creditUserDeposit(ctx context.Context, telegramID int64
 	// Rate: 1 TON = 520 GHS
 	powerGained := amountGram * 520.0
 
-	// 3. Update user both spendable balance (for crates / miner) and hashrate (for cloud mining)
-	newHoney := currentHoney + amountGram
+	// 3. Credit External Wallet Funds (for buying/holding Miners) + hashrate (NOT in-game withdrawable honey_balance)
+	newWallet := currentWallet + amountGram
 	newBP := currentBP + powerGained
-	_, err = tx.Exec(ctx, "UPDATE users SET honey_balance = $1, bp = $2, updated_at = NOW() WHERE id = $3", newHoney, newBP, userID)
+	_, err = tx.Exec(ctx, "UPDATE users SET wallet_balance = $1, bp = $2, updated_at = NOW() WHERE id = $3", newWallet, newBP, userID)
 	if err != nil {
-		return false, fmt.Errorf("failed to update user balance: %w", err)
+		return false, fmt.Errorf("failed to update user wallet balance: %w", err)
 	}
 
 	// 4. Record ledger transaction
-	desc := fmt.Sprintf("Blockchain deposit: +%.3f GRAM (+%.4f USDT Balance & +%.2f GHS)", amountGram, amountGram, powerGained)
+	desc := fmt.Sprintf("Blockchain deposit: +%.3f GRAM (+%.4f External Wallet Funds & +%.2f GHS)", amountGram, amountGram, powerGained)
 	_, err = tx.Exec(ctx,
 		"INSERT INTO transactions (id, user_id, type, amount, currency, idempotency_key, description, created_at) VALUES ($1, $2, 'deposit', $3, 'GRAM', $4, $5, NOW())",
 		uuid.New(), userID, amountGram, eventID, desc)
@@ -690,7 +696,7 @@ func (s *DepositService) creditUserDeposit(ctx context.Context, telegramID int64
 		return false, err
 	}
 
-	log.Printf("💎 [DepositService] Successfully credited +%.3f GRAM (+%.4f USDT & +%.2f GHS) to user %d (tx: %s)", amountGram, amountGram, powerGained, telegramID, eventID)
+	log.Printf("💎 [DepositService] Successfully credited +%.3f GRAM (+%.4f Wallet Funds & +%.2f GHS) to user %d (tx: %s)", amountGram, amountGram, powerGained, telegramID, eventID)
 
 	// Send instant notification via Bot
 	if s.bot != nil {

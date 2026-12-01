@@ -567,6 +567,8 @@ export const claimViralBounty = async (walletAddress: string): Promise<any> => {
 export interface VaultStatusResponse {
   gold_stash: number
   gold_usd: number
+  wallet_balance?: number
+  has_5gram_miner?: boolean
   gold_per_second: number
   daily_gold_total: number
   daily_usd_total: number
@@ -625,6 +627,7 @@ export const smeltGold = async (): Promise<{
 export const buyCrew = async (crewType: string): Promise<{
   success: boolean
   crew: any
+  wallet_balance?: number
   new_balance: number
 }> => {
   const res = await api.post('/api/crew/buy', { crew_type: crewType })

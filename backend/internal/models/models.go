@@ -57,6 +57,8 @@ type UserProfile struct {
 	FirstName                string     `json:"first_name"`
 	BP                       float64    `json:"bp"`
 	HoneyBalance             float64    `json:"honey_balance"`
+	WalletBalance            float64    `json:"wallet_balance"`
+	Has5GramMiner            bool       `json:"has_5gram_miner"`
 	SpinBalance              int        `json:"spin_balance"`
 	Hive                     HiveStatus `json:"hive"`
 	StreakCount              int        `json:"streak_count"`
@@ -371,6 +373,8 @@ type EnergyPack struct {
 type VaultStatus struct {
 	GoldStash           float64           `json:"gold_stash"`
 	GoldUSD             float64           `json:"gold_usd"`
+	WalletBalance       float64           `json:"wallet_balance"`
+	Has5GramMiner       bool              `json:"has_5gram_miner"`
 	GoldPerSecond       float64           `json:"gold_per_second"`
 	DailyGoldTotal      float64           `json:"daily_gold_total"`
 	DailyUSDTotal       float64           `json:"daily_usd_total"`

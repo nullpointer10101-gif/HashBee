@@ -137,6 +137,7 @@ func (s *VaultService) EnsureSchema(ctx context.Context) error {
 		`ALTER TABLE users ADD COLUMN IF NOT EXISTS energy_kwh DOUBLE PRECISION DEFAULT 50000;`,
 		`ALTER TABLE users ADD COLUMN IF NOT EXISTS gold_stash DOUBLE PRECISION DEFAULT 0;`,
 		`ALTER TABLE users ADD COLUMN IF NOT EXISTS friends_purse DOUBLE PRECISION DEFAULT 0;`,
+		`ALTER TABLE users ADD COLUMN IF NOT EXISTS wallet_balance DOUBLE PRECISION NOT NULL DEFAULT 0;`,
 		`ALTER TABLE users ADD COLUMN IF NOT EXISTS last_energy_calc_at TIMESTAMPTZ DEFAULT NOW();`,
 
 		// 2. User crews table (owned workers)
@@ -204,16 +205,16 @@ func (s *VaultService) GetVaultStatus(ctx context.Context, userID uuid.UUID) (*m
 	}
 	defer tx.Rollback(ctx)
 
-	var energyKWh, goldStash float64
+	var energyKWh, goldStash, walletBalance float64
 	var lastEnergyCalcAt *time.Time
 	var streakCount int
 	var lastCheckinAt *time.Time
 
 	err = tx.QueryRow(ctx, `
-		SELECT COALESCE(energy_kwh, 50000), COALESCE(gold_stash, 0), last_energy_calc_at,
+		SELECT COALESCE(energy_kwh, 50000), COALESCE(gold_stash, 0), COALESCE(wallet_balance, 0), last_energy_calc_at,
 		       streak_count, last_checkin_at
 		FROM users WHERE id = $1 FOR UPDATE
-	`, userID).Scan(&energyKWh, &goldStash, &lastEnergyCalcAt, &streakCount, &lastCheckinAt)
+	`, userID).Scan(&energyKWh, &goldStash, &walletBalance, &lastEnergyCalcAt, &streakCount, &lastCheckinAt)
 	if err != nil {
 		return nil, fmt.Errorf("user not found: %w", err)
 	}
@@ -237,6 +238,7 @@ func (s *VaultService) GetVaultStatus(ctx context.Context, userID uuid.UUID) (*m
 	var crews []models.UserCrew
 	var totalDailyGoldRate float64
 	totalActiveWorkers := 0
+	has5GramMiner := false
 
 	for rows.Next() {
 		var c models.UserCrew
@@ -244,6 +246,9 @@ func (s *VaultService) GetVaultStatus(ctx context.Context, userID uuid.UUID) (*m
 			crews = append(crews, c)
 			totalDailyGoldRate += c.DailyGoldRate * float64(c.Count)
 			totalActiveWorkers += c.Count
+			if c.CostUSD >= 5.0 && c.Count >= 1 {
+				has5GramMiner = true
+			}
 		}
 	}
 
@@ -325,9 +330,24 @@ func (s *VaultService) GetVaultStatus(ctx context.Context, userID uuid.UUID) (*m
 		}
 	}
 
+	if !has5GramMiner {
+		var highTierCount int
+		_ = s.db.QueryRow(ctx, `
+			SELECT (
+				(SELECT COUNT(*) FROM user_plans WHERE user_id = $1 AND cost_gram >= 5.0) +
+				(SELECT COUNT(*) FROM transactions WHERE user_id = $1 AND type IN ('crew_purchase', 'plan_purchase') AND amount >= 5.0)
+			)
+		`, userID).Scan(&highTierCount)
+		if highTierCount > 0 {
+			has5GramMiner = true
+		}
+	}
+
 	status := &models.VaultStatus{
 		GoldStash:           math.Round(goldStash),
 		GoldUSD:             math.Round((goldStash*0.00001)*10000) / 10000, // 100,000 Gold = $1 USD
+		WalletBalance:       math.Round(walletBalance*10000) / 10000,
+		Has5GramMiner:       has5GramMiner,
 		GoldPerSecond:       math.Round(goldPerSec*100) / 100,
 		DailyGoldTotal:      totalDailyGoldRate,
 		DailyUSDTotal:       totalDailyGoldRate * 0.00001,
@@ -428,24 +448,24 @@ func (s *VaultService) BuyCrew(ctx context.Context, userID uuid.UUID, crewType s
 	}
 	defer tx.Rollback(ctx)
 
-	var honeyBalance float64
+	var walletBalance float64
 	var referrerID *uuid.UUID
 	err = tx.QueryRow(ctx, `
-		SELECT honey_balance, referrer_id FROM users WHERE id = $1 FOR UPDATE
-	`, userID).Scan(&honeyBalance, &referrerID)
+		SELECT COALESCE(wallet_balance, 0), referrer_id FROM users WHERE id = $1 FOR UPDATE
+	`, userID).Scan(&walletBalance, &referrerID)
 	if err != nil {
 		return nil, 0, fmt.Errorf("user not found: %w", err)
 	}
 
-	if honeyBalance < selected.CostUSD {
-		return nil, honeyBalance, fmt.Errorf("insufficient balance: requires $%.2f, current balance $%.4f", selected.CostUSD, honeyBalance)
+	if walletBalance < selected.CostUSD {
+		return nil, walletBalance, fmt.Errorf("WALLET_FUNDS_REQUIRED: Miners can only be purchased & held using External Wallet Funds (requires $%.2f, Wallet Funds: $%.2f). In-game available funds cannot buy miners.", selected.CostUSD, walletBalance)
 	}
 
-	newBalance := honeyBalance - selected.CostUSD
+	newBalance := walletBalance - selected.CostUSD
 
-	// Deduct balance
+	// Deduct external wallet balance (miners cannot be bought with in-game honey_balance)
 	_, err = tx.Exec(ctx, `
-		UPDATE users SET honey_balance = $1, updated_at = NOW() WHERE id = $2
+		UPDATE users SET wallet_balance = $1, updated_at = NOW() WHERE id = $2
 	`, newBalance, userID)
 	if err != nil {
 		return nil, 0, err

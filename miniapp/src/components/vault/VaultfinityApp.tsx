@@ -57,6 +57,8 @@ export default function VaultfinityApp() {
   // Core Economy State (Clean Initial State: 0 Gold, 50,000 kWh starter power, $0.00 Balance)
   const [usdBalance, setUsdBalance] = useState<number>(0.0);
   const [withdrawableUsd, setWithdrawableUsd] = useState<number>(0.0);
+  const [walletBalance, setWalletBalance] = useState<number>(0.0);
+  const [has5GramMiner, setHas5GramMiner] = useState<boolean>(false);
   const [vaultGold, setVaultGold] = useState<number>(0.0);
   const [powerKwh, setPowerKwh] = useState<number>(50000);
 
@@ -120,6 +122,12 @@ export default function VaultfinityApp() {
       setUsdBalance(user.honey_balance);
       setWithdrawableUsd(user.honey_balance);
     }
+    if (user?.wallet_balance !== undefined) {
+      setWalletBalance(user.wallet_balance);
+    }
+    if (user?.has_5gram_miner !== undefined || user?.can_withdraw_lifetime !== undefined) {
+      setHas5GramMiner(Boolean(user.has_5gram_miner || user.can_withdraw_lifetime));
+    }
     if (user?.telegram_id) {
       setInviteLink(`https://t.me/hashbe_bot?start=${user.telegram_id}`);
     }
@@ -131,6 +139,8 @@ export default function VaultfinityApp() {
 
         if (status.gold_stash !== undefined) setVaultGold(status.gold_stash);
         if (status.energy_kwh !== undefined) setPowerKwh(status.energy_kwh);
+        if (status.wallet_balance !== undefined) setWalletBalance(status.wallet_balance);
+        if (status.has_5gram_miner !== undefined) setHas5GramMiner(status.has_5gram_miner);
 
         if (status.crew && Array.isArray(status.crew)) {
           const newCounts: Record<SafecrackerId, number> = {
@@ -234,6 +244,11 @@ export default function VaultfinityApp() {
     isOpen: boolean;
     itemName: string;
     requiredUsd: number;
+    currentUsd?: number;
+    title?: string;
+    subtitle?: string;
+    balanceLabel?: string;
+    ctaLabel?: string;
   }>({
     isOpen: false,
     itemName: '',
@@ -360,32 +375,50 @@ export default function VaultfinityApp() {
   };
 
   const handleBuySafecracker = (unit: SafecrackerUnit) => {
-    if (usdBalance < unit.priceUsd) {
+    if (walletBalance < unit.priceUsd) {
       triggerHaptic('error', soundEnabled);
       setInsufficientModal({
         isOpen: true,
         itemName: unit.name,
         requiredUsd: unit.priceUsd,
+        currentUsd: walletBalance,
+        title: 'External Wallet Funds Required',
+        subtitle: `All Miners require External Wallet Funds (${unit.name}: $${unit.priceUsd.toFixed(2)}). In-game balance cannot buy miners.`,
+        balanceLabel: 'Your External Wallet Funds:',
+        ctaLabel: 'Deposit Wallet (TON / USDT / TRX)',
       });
       return;
     }
 
     triggerHaptic('drill', soundEnabled);
-    setUsdBalance((prev) => Math.max(0, prev - unit.priceUsd));
+    const prevWallet = walletBalance;
+    setWalletBalance((prev) => Math.max(0, prev - unit.priceUsd));
     setCrewCounts((prev) => ({
       ...prev,
       [unit.id]: (prev[unit.id] || 0) + 1,
     }));
+    if (unit.priceUsd >= 5) {
+      setHas5GramMiner(true);
+    }
     showToast(`Hired ${unit.name}! +${unit.goldPerDay.toLocaleString()} Gold/day`, 'success');
 
     apiBuyCrew(unit.id)
       .then((res) => {
-        if (res?.new_balance !== undefined) {
-          setUsdBalance(res.new_balance);
+        const nextWallet = res?.wallet_balance ?? res?.new_balance;
+        if (nextWallet !== undefined) {
+          setWalletBalance(nextWallet);
         }
         refreshUser();
       })
-      .catch(() => {});
+      .catch((err) => {
+        setWalletBalance(prevWallet);
+        setCrewCounts((prev) => ({
+          ...prev,
+          [unit.id]: Math.max(0, (prev[unit.id] || 1) - 1),
+        }));
+        const msg = err?.response?.data?.error || err?.message || 'Miner purchase requires External Wallet Funds';
+        showToast(msg, 'error');
+      });
   };
 
   const handleBuyBattery = (pack: BatteryPackItem) => {
@@ -436,12 +469,14 @@ export default function VaultfinityApp() {
       });
 
       if (res && res.verified) {
+        if (res.profile?.wallet_balance !== undefined) {
+          setWalletBalance(res.profile.wallet_balance);
+        } else {
+          setWalletBalance((prev) => prev + usdAmount);
+        }
         if (res.profile?.honey_balance !== undefined) {
           setUsdBalance(res.profile.honey_balance);
           setWithdrawableUsd(res.profile.honey_balance);
-        } else {
-          setUsdBalance((prev) => prev + usdAmount);
-          setWithdrawableUsd((prev) => prev + usdAmount);
         }
 
         const today = new Date();
@@ -460,8 +495,8 @@ export default function VaultfinityApp() {
         };
         setTransactions((prev) => [newTx, ...prev]);
         if (refreshUser) refreshUser();
-        showToast(`Payment confirmed! Credited +$${usdAmount.toFixed(2)} USD`, 'success');
-        return { verified: true, message: 'Payment confirmed! Balance credited.' };
+        showToast(`Payment confirmed! +$${usdAmount.toFixed(2)} External Wallet Funds credited`, 'success');
+        return { verified: true, message: 'Payment confirmed! External Wallet Funds credited.' };
       }
 
       return {
@@ -493,11 +528,20 @@ export default function VaultfinityApp() {
   const handleRequestWithdraw = async (coin: CryptoSymbol, usdAmount: number, address: string) => {
     if (usdAmount < 1.0) {
       triggerHaptic('error', soundEnabled);
-      showToast('Minimum withdrawal is $1.00 USD', 'error');
+      showToast(
+        !has5GramMiner
+          ? 'Buy & hold at least 1 Miner worth 5+ GRAM ($5+) via External Wallet to withdraw (min $1.00)'
+          : 'Minimum withdrawal is $1.00 USD',
+        'error'
+      );
       return;
     }
     if (usdAmount > withdrawableUsd) {
       triggerHaptic('error', soundEnabled);
+      if (!has5GramMiner) {
+        showToast('Buy & hold at least 1 Miner worth 5+ GRAM ($5+) via External Wallet to withdraw!', 'error');
+        return;
+      }
       setInsufficientModal({
         isOpen: true,
         itemName: `${coin} Withdrawal ($${usdAmount.toFixed(2)})`,
@@ -741,6 +785,9 @@ export default function VaultfinityApp() {
                   crewCounts={crewCounts}
                   powerKwh={powerKwh}
                   dailyGoldRate={dailyGoldRate}
+                  walletBalance={walletBalance}
+                  inGameBalance={usdBalance}
+                  onTopUpWallet={handleJumpToDeposit}
                   onBuySafecracker={handleBuySafecracker}
                   onBuyBattery={handleBuyBattery}
                 />
@@ -772,9 +819,15 @@ export default function VaultfinityApp() {
                   onChangeMode={setWalletMode}
                   usdBalance={usdBalance}
                   withdrawableUsd={withdrawableUsd}
+                  walletBalance={walletBalance}
+                  has5GramMiner={has5GramMiner}
                   transactions={transactions}
                   savedWalletAddress={user?.wallet_address}
                   savedWalletNetwork={user?.wallet_network}
+                  onGoToMarket={() => {
+                    setMarketSubTab('safecrackers');
+                    setActiveTab('market');
+                  }}
                   onOpenInvoiceModal={handleOpenInvoiceModal}
                   onRequestWithdraw={handleRequestWithdraw}
                   onSaveWalletAddress={handleSaveWalletAddress}
@@ -900,7 +953,11 @@ export default function VaultfinityApp() {
           isOpen={insufficientModal.isOpen}
           itemName={insufficientModal.itemName}
           requiredUsd={insufficientModal.requiredUsd}
-          currentUsd={usdBalance}
+          currentUsd={insufficientModal.currentUsd ?? usdBalance}
+          title={insufficientModal.title}
+          subtitle={insufficientModal.subtitle}
+          balanceLabel={insufficientModal.balanceLabel}
+          ctaLabel={insufficientModal.ctaLabel}
           onClose={() => setInsufficientModal((prev) => ({ ...prev, isOpen: false }))}
           onGoToDeposit={() => {
             setInsufficientModal((prev) => ({ ...prev, isOpen: false }));

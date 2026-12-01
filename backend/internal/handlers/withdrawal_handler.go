@@ -2,19 +2,22 @@ package handlers
 
 import (
 	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"hashbee/internal/bot"
 	"hashbee/internal/models"
 	"hashbee/internal/services"
 )
 
 type WithdrawalHandler struct {
 	withdrawalSvc *services.WithdrawalService
+	bot           *bot.Bot
 }
 
-func NewWithdrawalHandler(withdrawalSvc *services.WithdrawalService) *WithdrawalHandler {
-	return &WithdrawalHandler{withdrawalSvc: withdrawalSvc}
+func NewWithdrawalHandler(withdrawalSvc *services.WithdrawalService, bot *bot.Bot) *WithdrawalHandler {
+	return &WithdrawalHandler{withdrawalSvc: withdrawalSvc, bot: bot}
 }
 
 // POST /api/withdraw — Create withdrawal request
@@ -29,6 +32,9 @@ func (h *WithdrawalHandler) CreateWithdrawal(c *gin.Context) {
 
 	w, err := h.withdrawalSvc.CreateWithdrawal(c.Request.Context(), user.ID, req)
 	if err != nil {
+		if strings.Contains(err.Error(), "QUALIFICATION_REQUIRED") && h.bot != nil && user.TelegramID > 0 {
+			go h.bot.SendWithdrawalRequirementNotification(user.TelegramID)
+		}
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
