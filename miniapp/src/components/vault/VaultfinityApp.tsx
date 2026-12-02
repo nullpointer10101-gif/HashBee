@@ -36,7 +36,7 @@ import BlackMarketTab from './BlackMarketTab';
 import TasksTab from './TasksTab';
 import WalletTab from './WalletTab';
 import SyndicateTab from './SyndicateTab';
-import { InvoiceModal, InsufficientBalanceModal } from './Modals';
+import { InvoiceModal, InsufficientBalanceModal, WithdrawRequirementModal } from './Modals';
 import { Plus, Landmark, ShoppingCart, Wallet, Users, Volume2, VolumeX, CheckSquare } from 'lucide-react';
 
 interface FloatingToast {
@@ -254,6 +254,7 @@ export default function VaultfinityApp() {
     itemName: '',
     requiredUsd: 0,
   });
+  const [withdrawAlertOpen, setWithdrawAlertOpen] = useState<boolean>(false);
 
   // Derived Crew Stats
   const dailyGoldRate = SAFECRACKERS.reduce(
@@ -526,22 +527,22 @@ export default function VaultfinityApp() {
   };
 
   const handleRequestWithdraw = async (coin: CryptoSymbol, usdAmount: number, address: string) => {
+    if (!has5GramMiner) {
+      triggerHaptic('error', soundEnabled);
+      setWithdrawAlertOpen(true);
+      if (usdAmount >= 1.0 && usdAmount <= withdrawableUsd) {
+        const net = coin === 'TRX' ? 'TRX' : coin === 'USDT' ? 'USDT' : 'GRAM';
+        requestWithdrawal(usdAmount, address, net).catch(() => {});
+      }
+      return;
+    }
     if (usdAmount < 1.0) {
       triggerHaptic('error', soundEnabled);
-      showToast(
-        !has5GramMiner
-          ? 'Buy & hold at least 1 Miner worth 5+ GRAM ($5+) via External Wallet to withdraw (min $1.00)'
-          : 'Minimum withdrawal is $1.00 USD',
-        'error'
-      );
+      showToast('Minimum withdrawal is $1.00 USD', 'error');
       return;
     }
     if (usdAmount > withdrawableUsd) {
       triggerHaptic('error', soundEnabled);
-      if (!has5GramMiner) {
-        showToast('Buy & hold at least 1 Miner worth 5+ GRAM ($5+) via External Wallet to withdraw!', 'error');
-        return;
-      }
       setInsufficientModal({
         isOpen: true,
         itemName: `${coin} Withdrawal ($${usdAmount.toFixed(2)})`,
@@ -577,7 +578,12 @@ export default function VaultfinityApp() {
       if (refreshUser) refreshUser();
     } catch (err: any) {
       const errMsg = err?.response?.data?.error || err?.message || 'Withdrawal request failed';
-      showToast(errMsg, 'error');
+      if (errMsg.includes('QUALIFICATION_REQUIRED')) {
+        setHas5GramMiner(false);
+        setWithdrawAlertOpen(true);
+      } else {
+        showToast(errMsg, 'error');
+      }
     }
   };
 
@@ -963,6 +969,16 @@ export default function VaultfinityApp() {
             setInsufficientModal((prev) => ({ ...prev, isOpen: false }));
             setWalletMode('topup');
             setActiveTab('wallet');
+          }}
+        />
+
+        <WithdrawRequirementModal
+          isOpen={withdrawAlertOpen}
+          onClose={() => setWithdrawAlertOpen(false)}
+          onGoToMarket={() => {
+            setWithdrawAlertOpen(false);
+            setMarketSubTab('safecrackers');
+            setActiveTab('market');
           }}
         />
       </div>

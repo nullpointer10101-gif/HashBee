@@ -361,3 +361,95 @@ export function InsufficientBalanceModal({
     </AnimatePresence>
   );
 }
+
+interface WithdrawRequirementModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onGoToMarket: () => void;
+}
+
+export function WithdrawRequirementModal({
+  isOpen,
+  onClose,
+  onGoToMarket,
+}: WithdrawRequirementModalProps) {
+  return (
+    <AnimatePresence>
+      {isOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.92, y: 16 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.92, y: 16 }}
+            transition={{ duration: 0.18, ease: 'easeOut' }}
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="withdraw-alert-title"
+            className="w-full max-w-[360px] rounded-3xl bg-[#13191b] border border-[#f59e0b]/50 p-5 shadow-2xl space-y-4"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded-2xl bg-[#f59e0b]/15 border border-[#f59e0b]/40 flex items-center justify-center shrink-0">
+                  <AlertTriangle className="w-5 h-5 text-[#fbbf24]" />
+                </div>
+                <div>
+                  <h3 id="withdraw-alert-title" className="text-base font-extrabold text-white">
+                    Withdrawal Alert
+                  </h3>
+                  <p className="text-xs font-semibold text-[#fbbf24]">
+                    5+ GRAM ($5.00+) Miner Required
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic('modal_close');
+                  onClose();
+                }}
+                aria-label="Close alert"
+                className="w-8 h-8 rounded-xl bg-[#0a0d0e] border border-[#1e292d] flex items-center justify-center text-[#94a3b8] hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="rounded-2xl bg-[#0a0d0e] border border-[#1e292d] p-3.5 space-y-2 text-xs text-[#e2e8f0] leading-relaxed">
+              <p>
+                To withdraw funds, you must <span className="font-bold text-white">buy &amp; hold at least 1 Miner worth 5+ GRAM ($5.00+)</span>.
+              </p>
+              <p className="text-[11px] text-[#94a3b8]">
+                Note: All Miners must be purchased from <span className="text-[#fbbf24] font-semibold">External Wallet Funds</span> (TON / USDT / TRX). In-game available funds cannot buy miners.
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <motion.button
+                whileTap={{ scale: 0.98 }}
+                type="button"
+                onClick={() => {
+                  triggerHaptic('tab_market');
+                  onGoToMarket();
+                }}
+                className="w-full min-h-[46px] rounded-xl bg-gradient-to-r from-[#d97706] via-[#f59e0b] to-[#fbbf24] text-[#0a0d0e] font-extrabold text-sm flex items-center justify-center gap-2 shadow-[0_6px_18px_rgba(245,158,11,0.28)] cursor-pointer"
+              >
+                <span>Buy 5+ GRAM Miner ➔</span>
+              </motion.button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic('modal_close');
+                  onClose();
+                }}
+                className="w-full min-h-[40px] rounded-xl bg-[#0a0d0e] border border-[#1e292d] text-xs font-bold text-[#94a3b8] hover:text-white cursor-pointer"
+              >
+                OK
+              </button>
+            </div>
+          </motion.div>
+        </div>
+      )}
+    </AnimatePresence>
+  );
+}

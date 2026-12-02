@@ -144,7 +144,7 @@ export default function WalletTab({
         <div className="flex items-start justify-between gap-2">
           <div>
             <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#fef3c7]/90">
-              IN-GAME CASHOUT BALANCE
+              BALANCE
             </div>
             <div
               className="text-3xl font-extrabold text-white mt-0.5 tabular-nums"
@@ -155,7 +155,7 @@ export default function WalletTab({
           </div>
           <div className="text-right">
             <div className="text-[10px] font-bold uppercase tracking-wider text-[#fef3c7]/80">
-              EXTERNAL WALLET
+              WALLET FUNDS
             </div>
             <div
               className="text-lg font-extrabold text-[#fef3c7] tabular-nums"
@@ -166,13 +166,10 @@ export default function WalletTab({
           </div>
         </div>
         <div
-          className="text-xs font-semibold text-[#fef3c7]/90 mt-1.5 flex items-center justify-between gap-2 tabular-nums"
+          className="text-xs font-semibold text-[#fef3c7]/90 mt-1 tabular-nums"
           style={{ fontFamily: 'var(--font-mono), monospace' }}
         >
-          <span>Withdrawable: <span className="font-bold text-white">${withdrawableUsd.toFixed(4)}</span></span>
-          <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-black/25 text-white">
-            {has5GramMiner ? '✅ 5+ GRAM Miner' : '🔒 Need 5+ GRAM Miner'}
-          </span>
+          Withdrawable: <span className="font-bold text-white">${withdrawableUsd.toFixed(4)} USD</span>
         </div>
       </div>
 
@@ -457,36 +454,14 @@ export default function WalletTab({
         )}
       </div>
 
-      {/* 5+ GRAM Miner Gate Banner on Withdraw view */}
-      {mode === 'withdraw' && !has5GramMiner && (
-        <div className="rounded-2xl bg-[#1f1315] border border-[#ef4444]/40 p-3.5 space-y-2.5">
-          <div className="text-xs font-extrabold text-[#fca5a5] flex items-center gap-1.5">
-            <span>🔒</span>
-            <span>5+ GRAM ($5.00+) Miner Required to Withdraw</span>
-          </div>
-          <p className="text-[11px] text-[#cbd5e1] leading-relaxed">
-            You must buy &amp; hold at least <span className="text-white font-bold">1 Miner worth 5+ GRAM ($5.00+)</span> purchased using <span className="text-[#fbbf24] font-bold">External Wallet Funds</span> (in-game available funds cannot buy miners).
-          </p>
-          {onGoToMarket && (
-            <button
-              type="button"
-              onClick={onGoToMarket}
-              className="w-full min-h-[40px] rounded-xl bg-gradient-to-r from-[#d97706] to-[#f59e0b] text-[#0a0d0e] font-black text-xs uppercase tracking-wider cursor-pointer"
-            >
-              Buy 5+ GRAM Miner in Market ➔
-            </button>
-          )}
-        </div>
-      )}
-
-      {/* Anti-fraud policy note on Withdraw view */}
+      {/* Policy note on Withdraw view */}
       {mode === 'withdraw' && (
         <div className="px-2 text-center space-y-1.5 text-xs text-[#94a3b8] leading-relaxed">
           <p>
-            All Miners must be purchased from External Wallet Funds (TON / USDT / TRX) — not in-game balance. Hold ≥ 1 Miner worth 5+ GRAM ($5+) to unlock withdrawals.
+            Only what your vault operations mined can be withdrawn. Bonuses, top-ups and syndicate earnings are for hiring crew & batteries.
           </p>
           <p>
-            Payments process automatically once qualified.
+            Payments process automatically. Operatives who have topped up are prioritized.
           </p>
         </div>
       )}
