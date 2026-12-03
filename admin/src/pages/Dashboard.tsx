@@ -151,64 +151,52 @@ export const Dashboard: React.FC<{ token: string; onLogout: () => void }> = ({ t
   // Broadcast state
   const SPIN_TEMPLATES = [
     {
-      id: 'invest_20_percent_daily',
-      label: "🚀 💰 Invest & Earn 20%/Day Cash ($20/$30/$50 Tiers)",
-      message: "🚀 🔥 *DEPOSIT & EARN UP TO 20% DAILY CASH!* 💎\n\nHey {name}, put your capital to work 24/7:\n💵 *$20 Deposit* ➔ *$4.00 Daily Cash*\n🔥 *$30 Deposit* ➔ *$6.00 Daily Cash*\n👑 *$50 Deposit* ➔ *$10.00 Daily Cash*\n\n⚡️ Automated daily payouts in *TON, USD₮ & TRX*!\n👇 *Tap below & start earning daily cash:*",
+      id: 'trust_verified_20_40_50',
+      label: "✅ 🚀 Verified Daily Payouts ($20/$30/$50 ➔ 20%/Day)",
+      message: "✅ 🚀 *VERIFIED DAILY CASH PAYOUTS LIVE!* 💎\n\nOn-chain transparent returns paid every 24H:\n💵 *Invest $20* ➔ *Get $4.00 Daily*\n🔥 *Invest $30* ➔ *Get $6.00 Daily*\n👑 *Invest $50* ➔ *Get $10.00 Daily*\n\n💯 Instant TON / USD₮ / TRX cashouts • Zero fees\n👇 *Start your verified daily income now:*",
+      button: "Start Daily Cash Now ➔",
+    },
+    {
+      id: 'trust_vip_50_10_daily',
+      label: "👑 💎 VIP Proof Slot: Invest $50 ➔ Get $10.00 Daily",
+      message: "👑 💎 *{name}, $50 ➔ $10.00/DAY VIP SLOT!* 🔥\n\nHighest-earning verified rig — trusted by top earners:\n💰 *Invest $50 USD₮* ➔ *Get $10.00 Daily*\n⚡️ *Zero Withdrawal Fees* • Direct Wallet Payouts\n🏦 Transparent 24H automated vault settlement\n\n👇 *Lock in $10.00/Day VIP returns:*",
+      button: "Activate $10/Day VIP ➔",
+    },
+    {
+      id: 'trust_start_5_to_50',
+      label: "✅ 💰 Test Payouts From $5 ➔ Scale to $10/Day",
+      message: "✅ 💰 *TEST INSTANT CASHOUTS FROM JUST $5!* ⚡️\n\nStart small, verify fast payout, then scale big:\n🪙 *Invest $5* ➔ *$0.60/Day Starter Rig*\n💵 *Invest $20* ➔ *$4.00/Day Daily Cash*\n🔥 *Invest $30* ➔ *$6.00/Day Daily Cash*\n\n👇 *Try your first verified daily rig today:*",
+      button: "Verify Payouts From $5 ➔",
+    },
+    {
+      id: 'trust_instant_withdraw_dopamine',
+      label: "💸 🎉 Instant Cashouts Live: $30 ➔ $6/Day • $50 ➔ $10/Day",
+      message: "💸 🎉 *INSTANT ON-CHAIN WITHDRAWALS LIVE!* 🔥\n\nReal TON, USD₮ & TRX settlements processed 24/7:\n🚀 *Invest $30* ➔ *Collect $6.00 Every Day*\n👑 *Invest $50* ➔ *Collect $10.00 Every Day*\n✅ *Withdraw profits daily* with zero hidden fees\n\n👇 *Open Wallet & start daily cash flow:*",
+      button: "Earn & Withdraw Daily ➔",
+    },
+    {
+      id: 'trust_passive_20pct_short',
+      label: "⚡️ 🔥 Short Dopamine: 20% Daily On-Chain ROI Every 24H",
+      message: "⚡️ 🔥 *20% DAILY CASH — PAID EVERY 24H!* 💎\n\nYour crypto works 24/7 while payouts hit your wallet:\n💵 *$20 Deposit* ➔ *$4.00/Day*\n💎 *$30 Deposit* ➔ *$6.00/Day*\n👑 *$50 Deposit* ➔ *$10.00/Day*\n\n👇 *Claim your daily earning slot now:*",
+      button: "Launch & Earn 20%/Day ➔",
+    },
+    {
+      id: 'trust_reinvest_compound',
+      label: "📈 🏆 Turn $30 Into $6.00 Daily ($180/mo Pace)",
+      message: "📈 🏆 *TURN $30 INTO $6.00 DAILY ($180/MO PACE)!* 🚀\n\nVerified miners stacking daily profits 24/7:\n🔥 *Invest $30* ➔ *$6.00/Day Passive Cash*\n👑 *Invest $50* ➔ *$10.00/Day Passive Cash*\n💯 Fast automated wallet payouts on demand\n\n👇 *Open Market & activate your daily rig:*",
+      button: "Open Market & Earn ➔",
+    },
+    {
+      id: 'trust_audit_zero_fees',
+      label: "🏦 💯 Zero Fees Direct Wallet Payouts ($20 ➔ $4/Day)",
+      message: "🏦 💯 *DIRECT WALLET PAYOUTS • ZERO FEES!* 💎\n\nNo hidden locks on profits — withdraw anytime:\n💵 *Invest $20* ➔ *Get $4.00 Every 24H*\n🔥 *Invest $30* ➔ *Get $6.00 Every 24H*\n👑 *Invest $50* ➔ *Get $10.00 Every 24H*\n\n👇 *Start verified daily payouts today:*",
       button: "Start Earning Daily Cash ➔",
-    },
-    {
-      id: 'vip_50_get_10_daily',
-      label: "👑 💵 VIP Plan: Invest $50 ➔ Get $10.00/Day Cash",
-      message: "👑 🚀 *VIP CASH ENGINE: $50 ➔ $10.00/DAY!* 💰\n\nLock in our highest daily cash return tier:\n💎 *Invest $50 USD₮* ➔ *Collect $10.00 Every 24H*\n📈 *20% Daily ROI* running on autopilot\n💸 Withdraw profits fast in *TON, USD₮ & TRX*\n\n👇 *Activate your $10/Day VIP rig now:*",
-      button: "Activate $10/Day VIP Plan ➔",
-    },
-    {
-      id: 'starter_20_get_4_daily',
-      label: "⚡️ 💸 Smart Cash Plan: Deposit $20 ➔ Get $4.00/Day",
-      message: "⚡️ 🔥 *TURN $20 INTO $4.00 DAILY CASH!* 💸\n\nSimple, fast automated daily cash returns:\n💰 *Deposit $20* ➔ *$4.00/Day Passive Cash*\n🎯 *Deposit $30* ➔ *$6.00/Day Passive Cash*\n✅ Instant top-ups & fast on-chain cashouts\n\n👇 *Open Market & claim daily cash today:*",
-      button: "Open Market & Earn 20%/Day ➔",
-    },
-    {
-      id: 'daily_cash_payout_live',
-      label: "💸 ⚡️ Daily Cash Payouts Live ➔ Withdraw Anytime",
-      message: "💸 ⚡️ *DAILY CASH PAYOUTS DISPATCHED!* 🎉\n\nOperatives are withdrawing real profits every 24 hours:\n💎 *Up to 20% Daily Return* on active plans\n💵 Instant withdrawals in *TON, USD₮ & TRX*\n🔥 Re-invest or cash out anytime — zero fees!\n\n👇 *Check balance & multiply your daily cash:*",
-      button: "Withdraw or Re-Invest Cash ➔",
-    },
-    {
-      id: 'compound_cash_multiplier',
-      label: "📈 🔥 Compound Profits ➔ Stack $10+/Day Cash",
-      message: "📈 🚀 *COMPOUND YOUR BALANCE FOR BIGGER DAILY CASH!* 💎\n\nSmart earners stack plans to unlock 20%/day payouts:\n🪙 Start from *$5, $20, $30 or $50 USD₮*\n⚡️ Earn *$0.60 to $10.00+ EVERY DAY*\n🏆 Fast automated wallet settlements 24/7\n\n👇 *Upgrade your daily cash tier now:*",
-      button: "Upgrade Daily Cash Tier ➔",
-    },
-    {
-      id: 'flash_daily_return_alert',
-      label: "🥳 🎁 Free Starter Bonus + 20% Daily Cash Return",
-      message: "🥳 🚀 *{name}, YOUR DAILY CASH SLOT IS LIVE!* 💰\n\nDeposit today & get paid every single day:\n🎁 *+$0.50 Free Starter Cash* ready inside\n💵 *20% Daily Cash Return* on $20 / $30 / $50 tiers\n⚡️ Direct payouts to *TON, USD₮ & TRX* wallets\n\n👇 *Launch app & activate daily income:*",
-      button: "Claim Bonus & Earn Daily Cash ➔",
     },
     {
       id: 'promo_50_off_tasks',
       label: "📣 🔥 50% OFF Promo Tasks (500 Users = 0.50 GRAM)",
       message: "📣 🔥 *50% OFF PROMOTER TASKS LIVE!* 🚀\n\nPromote your channel, bot, or link for HALF price:\n💎 *500 Operatives* ➔ *0.50 GRAM* (was 1.00)\n⚡️ *1,000 Operatives* ➔ *0.75 GRAM* (was 1.50)\n👑 *5,000 Operatives* ➔ *3.00 GRAM* (was 6.00)\n\n👇 *Launch your 50% OFF campaign inside Tasks:*",
       button: "Launch 50% OFF Promo Task ➔",
-    },
-    {
-      id: 'instant_wallet_cashout',
-      label: "💸 ⚡️ Instant Wallet Payouts + 20%/Day Miners",
-      message: "💸 ⚡️ *REAL CASHOUTS & 20% DAILY MINERS!* 🔥\n\nHey {name}, stop leaving rewards uncollected:\n💵 *$20 Miner* ➔ *$4.00/Day Payouts*\n🔥 *$30 Miner* ➔ *$6.00/Day Payouts*\n👑 *$50 Miner* ➔ *$10.00/Day Payouts*\n\n👇 *Open Wallet & start earning daily cash:*",
-      button: "Open Wallet & Start Earning ➔",
-    },
-    {
-      id: 'boss_5_gram_starter',
-      label: "👑 💎 $5 (5 GRAM) Master Vault Boss Entry",
-      message: "👑 💎 *START WITH MASTER VAULT BOSS ($5 / 5 GRAM)!* 🚀\n\nOur fastest entry miner for daily vault payouts:\n💰 *Entry Tier:* Only *5 GRAM ($5.00)*\n⚡️ *Higher Tiers:* *$20 / $30 / $50* pay *20% Daily Cash*\n💸 Fast on-chain settlements to *TON, USD₮ & TRX*\n\n👇 *Hire your miner & stack daily gold:*",
-      button: "Hire $5+ Vault Miner ➔",
-    },
-    {
-      id: 'whale_10_daily_slot',
-      label: "🔥 🏆 VIP $50 ➔ $10.00/Day Passive Cash Rig",
-      message: "🔥 🏆 *$10.00 EVERY 24H ON AUTOPILOT!* 💰\n\nActive miners are stacking non-stop daily cash:\n🚀 *Apex Overlord ($50)* ➔ *$10.00/Day*\n⚡️ *Cyber Commander ($30)* ➔ *$6.00/Day*\n💎 *Shadow Infiltrator ($20)* ➔ *$4.00/Day*\n\n👇 *Claim your daily cash slot right now:*",
-      button: "Activate $10/Day Slot ➔",
     }
   ]
   const [selectedTemplate, setSelectedTemplate] = useState(SPIN_TEMPLATES[0])

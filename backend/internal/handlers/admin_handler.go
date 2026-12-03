@@ -1338,82 +1338,95 @@ type AutoBroadcastTemplate struct {
 
 var RotatingBroadcastTemplates = []AutoBroadcastTemplate{
 	{
-		Key: "invest_20_percent_daily",
-		Message: `🚀 🔥 *DEPOSIT & EARN UP TO 20% DAILY CASH!* 💎
+		Key: "trust_verified_20_40_50",
+		Message: `✅ 🚀 *VERIFIED DAILY CASH PAYOUTS LIVE!* 💎
 
-Hey {name}, put your capital to work 24/7:
-💵 *$20 Deposit* ➔ *$4.00 Daily Cash*
-🔥 *$30 Deposit* ➔ *$6.00 Daily Cash*
-👑 *$50 Deposit* ➔ *$10.00 Daily Cash*
+On-chain transparent returns paid every 24H:
+💵 *Invest $20* ➔ *Get $4.00 Daily*
+🔥 *Invest $30* ➔ *Get $6.00 Daily*
+👑 *Invest $50* ➔ *Get $10.00 Daily*
 
-⚡️ Automated daily payouts in *TON, USD₮ & TRX*!
-👇 *Tap below & start earning daily cash:*`,
+💯 Instant TON / USD₮ / TRX cashouts • Zero fees
+👇 *Start your verified daily income now:*`,
+		ButtonText: "Start Daily Cash Now ➔",
+		ButtonURL:  "https://miniapp-five-topaz.vercel.app",
+	},
+	{
+		Key: "trust_vip_50_10_daily",
+		Message: `👑 💎 *{name}, $50 ➔ $10.00/DAY VIP SLOT!* 🔥
+
+Highest-earning verified rig — trusted by top earners:
+💰 *Invest $50 USD₮* ➔ *Get $10.00 Daily*
+⚡️ *Zero Withdrawal Fees* • Direct Wallet Payouts
+🏦 Transparent 24H automated vault settlement
+
+👇 *Lock in $10.00/Day VIP returns:*`,
+		ButtonText: "Activate $10/Day VIP ➔",
+		ButtonURL:  "https://miniapp-five-topaz.vercel.app",
+	},
+	{
+		Key: "trust_start_5_to_50",
+		Message: `✅ 💰 *TEST INSTANT CASHOUTS FROM JUST $5!* ⚡️
+
+Start small, verify fast payout, then scale big:
+🪙 *Invest $5* ➔ *$0.60/Day Starter Rig*
+💵 *Invest $20* ➔ *$4.00/Day Daily Cash*
+🔥 *Invest $30* ➔ *$6.00/Day Daily Cash*
+
+👇 *Try your first verified daily rig today:*`,
+		ButtonText: "Verify Payouts From $5 ➔",
+		ButtonURL:  "https://miniapp-five-topaz.vercel.app",
+	},
+	{
+		Key: "trust_instant_withdraw_dopamine",
+		Message: `💸 🎉 *INSTANT ON-CHAIN WITHDRAWALS LIVE!* 🔥
+
+Real TON, USD₮ & TRX settlements processed 24/7:
+🚀 *Invest $30* ➔ *Collect $6.00 Every Day*
+👑 *Invest $50* ➔ *Collect $10.00 Every Day*
+✅ *Withdraw profits daily* with zero hidden fees
+
+👇 *Open Wallet & start daily cash flow:*`,
+		ButtonText: "Earn & Withdraw Daily ➔",
+		ButtonURL:  "https://miniapp-five-topaz.vercel.app",
+	},
+	{
+		Key: "trust_passive_20pct_short",
+		Message: `⚡️ 🔥 *20% DAILY CASH — PAID EVERY 24H!* 💎
+
+Your crypto works 24/7 while payouts hit your wallet:
+💵 *$20 Deposit* ➔ *$4.00/Day*
+💎 *$30 Deposit* ➔ *$6.00/Day*
+👑 *$50 Deposit* ➔ *$10.00/Day*
+
+👇 *Claim your daily earning slot now:*`,
+		ButtonText: "Launch & Earn 20%/Day ➔",
+		ButtonURL:  "https://miniapp-five-topaz.vercel.app",
+	},
+	{
+		Key: "trust_reinvest_compound",
+		Message: `📈 🏆 *TURN $30 INTO $6.00 DAILY ($180/MO PACE)!* 🚀
+
+Verified miners stacking daily profits 24/7:
+🔥 *Invest $30* ➔ *$6.00/Day Passive Cash*
+👑 *Invest $50* ➔ *$10.00/Day Passive Cash*
+💯 Fast automated wallet payouts on demand
+
+👇 *Open Market & activate your daily rig:*`,
+		ButtonText: "Open Market & Earn ➔",
+		ButtonURL:  "https://miniapp-five-topaz.vercel.app",
+	},
+	{
+		Key: "trust_audit_zero_fees",
+		Message: `🏦 💯 *DIRECT WALLET PAYOUTS • ZERO FEES!* 💎
+
+No hidden locks on profits — withdraw anytime:
+💵 *Invest $20* ➔ *Get $4.00 Every 24H*
+🔥 *Invest $30* ➔ *Get $6.00 Every 24H*
+👑 *Invest $50* ➔ *Get $10.00 Every 24H*
+
+👇 *Start verified daily payouts today:*`,
 		ButtonText: "Start Earning Daily Cash ➔",
-		ButtonURL:  "https://miniapp-five-topaz.vercel.app",
-	},
-	{
-		Key: "vip_50_get_10_daily",
-		Message: `👑 🚀 *VIP CASH ENGINE: $50 ➔ $10.00/DAY!* 💰
-
-Lock in our highest daily cash return tier:
-💎 *Invest $50 USD₮* ➔ *Collect $10.00 Every 24H*
-📈 *20% Daily ROI* running on autopilot
-💸 Withdraw profits fast in *TON, USD₮ & TRX*
-
-👇 *Activate your $10/Day VIP rig now:*`,
-		ButtonText: "Activate $10/Day VIP Plan ➔",
-		ButtonURL:  "https://miniapp-five-topaz.vercel.app",
-	},
-	{
-		Key: "starter_20_get_4_daily",
-		Message: `⚡️ 🔥 *TURN $20 INTO $4.00 DAILY CASH!* 💸
-
-Simple, fast automated daily cash returns:
-💰 *Deposit $20* ➔ *$4.00/Day Passive Cash*
-🎯 *Deposit $30* ➔ *$6.00/Day Passive Cash*
-✅ Instant top-ups & fast on-chain cashouts
-
-👇 *Open Market & claim daily cash today:*`,
-		ButtonText: "Open Market & Earn 20%/Day ➔",
-		ButtonURL:  "https://miniapp-five-topaz.vercel.app",
-	},
-	{
-		Key: "daily_cash_payout_live",
-		Message: `💸 ⚡️ *DAILY CASH PAYOUTS DISPATCHED!* 🎉
-
-Operatives are withdrawing real profits every 24 hours:
-💎 *Up to 20% Daily Return* on active plans
-💵 Instant withdrawals in *TON, USD₮ & TRX*
-🔥 Re-invest or cash out anytime — zero fees!
-
-👇 *Check balance & multiply your daily cash:*`,
-		ButtonText: "Withdraw or Re-Invest Cash ➔",
-		ButtonURL:  "https://miniapp-five-topaz.vercel.app",
-	},
-	{
-		Key: "compound_cash_multiplier",
-		Message: `📈 🚀 *COMPOUND YOUR BALANCE FOR BIGGER DAILY CASH!* 💎
-
-Smart earners stack plans to unlock 20%/day payouts:
-🪙 Start from *$5, $20, $30 or $50 USD₮*
-⚡️ Earn *$0.60 to $10.00+ EVERY DAY*
-🏆 Fast automated wallet settlements 24/7
-
-👇 *Upgrade your daily cash tier now:*`,
-		ButtonText: "Upgrade Daily Cash Tier ➔",
-		ButtonURL:  "https://miniapp-five-topaz.vercel.app",
-	},
-	{
-		Key: "flash_daily_return_alert",
-		Message: `🥳 🚀 *{name}, YOUR DAILY CASH SLOT IS LIVE!* 💰
-
-Deposit today & get paid every single day:
-🎁 *+$0.50 Free Starter Cash* ready inside
-💵 *20% Daily Cash Return* on $20 / $30 / $50 tiers
-⚡️ Direct payouts to *TON, USD₮ & TRX* wallets
-
-👇 *Launch app & activate daily income:*`,
-		ButtonText: "Claim Bonus & Earn Daily Cash ➔",
 		ButtonURL:  "https://miniapp-five-topaz.vercel.app",
 	},
 	{
@@ -1427,45 +1440,6 @@ Promote your channel, bot, or link for HALF price:
 
 👇 *Launch your 50% OFF campaign inside Tasks:*`,
 		ButtonText: "Launch 50% OFF Promo Task ➔",
-		ButtonURL:  "https://miniapp-five-topaz.vercel.app",
-	},
-	{
-		Key: "instant_wallet_cashout",
-		Message: `💸 ⚡️ *REAL CASHOUTS & 20% DAILY MINERS!* 🔥
-
-Hey {name}, stop leaving rewards uncollected:
-💵 *$20 Miner* ➔ *$4.00/Day Payouts*
-🔥 *$30 Miner* ➔ *$6.00/Day Payouts*
-👑 *$50 Miner* ➔ *$10.00/Day Payouts*
-
-👇 *Open Wallet & start earning daily cash:*`,
-		ButtonText: "Open Wallet & Start Earning ➔",
-		ButtonURL:  "https://miniapp-five-topaz.vercel.app",
-	},
-	{
-		Key: "boss_5_gram_starter",
-		Message: `👑 💎 *START WITH MASTER VAULT BOSS ($5 / 5 GRAM)!* 🚀
-
-Our fastest entry miner for daily vault payouts:
-💰 *Entry Tier:* Only *5 GRAM ($5.00)*
-⚡️ *Higher Tiers:* *$20 / $30 / $50* pay *20% Daily Cash*
-💸 Fast on-chain settlements to *TON, USD₮ & TRX*
-
-👇 *Hire your miner & stack daily gold:*`,
-		ButtonText: "Hire $5+ Vault Miner ➔",
-		ButtonURL:  "https://miniapp-five-topaz.vercel.app",
-	},
-	{
-		Key: "whale_10_daily_slot",
-		Message: `🔥 🏆 *$10.00 EVERY 24H ON AUTOPILOT!* 💰
-
-Active miners are stacking non-stop daily cash:
-🚀 *Apex Overlord ($50)* ➔ *$10.00/Day*
-⚡️ *Cyber Commander ($30)* ➔ *$6.00/Day*
-💎 *Shadow Infiltrator ($20)* ➔ *$4.00/Day*
-
-👇 *Claim your daily cash slot right now:*`,
-		ButtonText: "Activate $10/Day Slot ➔",
 		ButtonURL:  "https://miniapp-five-topaz.vercel.app",
 	},
 }
