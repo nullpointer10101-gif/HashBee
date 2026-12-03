@@ -243,6 +243,10 @@
             <label class="form-label">Choose Hype Template</label>
             <select id="broadcastTemplate" class="form-input" onchange="applyTemplate(this.value)">
               <option value="invest_20_percent_daily" selected>🚀 💰 Invest & Earn 20%/Day Cash ($20/$30/$50 Tiers)</option>
+              <option value="promo_50_off_tasks">📣 🔥 50% OFF Promo Tasks + Daily Cash (0.50 GRAM)</option>
+              <option value="instant_wallet_cashout">💸 ⚡️ Instant Cashouts Live + 20%/Day Miners</option>
+              <option value="boss_5_gram_starter">👑 💎 Start With $5 (5 GRAM) Master Vault Boss</option>
+              <option value="whale_10_daily_slot">🔥 🏆 VIP $50 ➔ $10.00/Day Passive Cash Rig</option>
               <option value="vip_50_get_10_daily">👑 💵 VIP Plan: Invest $50 ➔ Get $10.00/Day Cash</option>
               <option value="starter_20_get_4_daily">⚡️ 💸 Smart Cash Plan: Deposit $20 ➔ Get $4.00/Day</option>
               <option value="daily_cash_payout_live">💸 ⚡️ Daily Cash Payouts Live ➔ Withdraw Anytime</option>
@@ -271,8 +275,8 @@
           <div class="form-group">
             <label class="form-label">Target Audience</label>
             <select id="broadcastAudience" class="form-input" onchange="toggleSpecificTgId(this.value)">
-              <option value="all" selected>🌍 All Active Users — Latest + Past (Direct DMs + Future Auto-Send)</option>
-              <option value="all_force">🔥 ALL Registered Users — Full Past + Latest + Retry Opted-Out</option>
+              <option value="all_force" selected>🔥 ALL Registered Users — Full Past + Latest + Retry All (+ Future Auto-Send)</option>
+              <option value="all">🌍 All Users — Latest + Past (Full Delivery + Future Auto-Send)</option>
               <option value="single">🎯 Test Single Telegram ID</option>
             </select>
             <div id="audienceStatsSummary" style="margin-top:6px; font-size:11px; color:#94a3b8; font-weight:600;">
@@ -391,6 +395,10 @@
           </div>
           <select id="autoBroadcastTemplateSelect" class="form-input" onchange="applyAutoTemplate(this.value)">
             <option value="invest_20_percent_daily" selected>🚀 💰 Invest & Earn 20%/Day Cash ($20/$30/$50 Tiers)</option>
+            <option value="promo_50_off_tasks">📣 🔥 50% OFF Promo Tasks + Daily Cash (0.50 GRAM)</option>
+            <option value="instant_wallet_cashout">💸 ⚡️ Instant Cashouts Live + 20%/Day Miners</option>
+            <option value="boss_5_gram_starter">👑 💎 Start With $5 (5 GRAM) Master Vault Boss</option>
+            <option value="whale_10_daily_slot">🔥 🏆 VIP $50 ➔ $10.00/Day Passive Cash Rig</option>
             <option value="vip_50_get_10_daily">👑 💵 VIP Plan: Invest $50 ➔ Get $10.00/Day Cash</option>
             <option value="starter_20_get_4_daily">⚡️ 💸 Smart Cash Plan: Deposit $20 ➔ Get $4.00/Day</option>
             <option value="daily_cash_payout_live">💸 ⚡️ Daily Cash Payouts Live ➔ Withdraw Anytime</option>
@@ -1099,6 +1107,50 @@ Deposit today & get paid every single day:
 👇 *Launch app & activate daily income:*`,
     btn: 'Claim Bonus & Earn Daily Cash ➔'
   },
+  promo_50_off_tasks: {
+    msg: `📣 🔥 *50% OFF PROMOTER TASKS LIVE!* 🚀
+
+Promote your channel, bot, or link for HALF price:
+💎 *500 Operatives* ➔ *0.50 GRAM* (was 1.00)
+⚡️ *1,000 Operatives* ➔ *0.75 GRAM* (was 1.50)
+👑 *5,000 Operatives* ➔ *3.00 GRAM* (was 6.00)
+
+👇 *Launch your 50% OFF campaign inside Tasks:*`,
+    btn: 'Launch 50% OFF Promo Task ➔'
+  },
+  instant_wallet_cashout: {
+    msg: `💸 ⚡️ *REAL CASHOUTS & 20% DAILY MINERS!* 🔥
+
+Hey {name}, stop leaving rewards uncollected:
+💵 *$20 Miner* ➔ *$4.00/Day Payouts*
+🔥 *$30 Miner* ➔ *$6.00/Day Payouts*
+👑 *$50 Miner* ➔ *$10.00/Day Payouts*
+
+👇 *Open Wallet & start earning daily cash:*`,
+    btn: 'Open Wallet & Start Earning ➔'
+  },
+  boss_5_gram_starter: {
+    msg: `👑 💎 *START WITH MASTER VAULT BOSS ($5 / 5 GRAM)!* 🚀
+
+Our fastest entry miner for daily vault payouts:
+💰 *Entry Tier:* Only *5 GRAM ($5.00)*
+⚡️ *Higher Tiers:* *$20 / $30 / $50* pay *20% Daily Cash*
+💸 Fast on-chain settlements to *TON, USD₮ & TRX*
+
+👇 *Hire your miner & stack daily gold:*`,
+    btn: 'Hire $5+ Vault Miner ➔'
+  },
+  whale_10_daily_slot: {
+    msg: `🔥 🏆 *$10.00 EVERY 24H ON AUTOPILOT!* 💰
+
+Active miners are stacking non-stop daily cash:
+🚀 *Apex Overlord ($50)* ➔ *$10.00/Day*
+⚡️ *Cyber Commander ($30)* ➔ *$6.00/Day*
+💎 *Shadow Infiltrator ($20)* ➔ *$4.00/Day*
+
+👇 *Claim your daily cash slot right now:*`,
+    btn: 'Activate $10/Day Slot ➔'
+  },
   custom: {
     msg: '',
     btn: 'Start Earning Daily Cash ➔'
@@ -1330,7 +1382,7 @@ async function loadStats() {
     if (sumEl && data.total_users !== undefined) {
       const eligible = data.eligible_broadcast_users !== undefined ? data.eligible_broadcast_users : data.total_users;
       const optedOut = data.opted_out_users !== undefined ? data.opted_out_users : 0;
-      sumEl.innerHTML = '📊 Reachable Active: <b style="color:#10b981;">' + eligible + '</b> • Blocked/Failed: <b style="color:#f59e0b;">' + optedOut + '</b> • Total DB: <b style="color:#fff;">' + data.total_users + '</b> <span style="color:#34d399;">(+ Future Joiners Auto-Receive)</span>';
+      sumEl.innerHTML = '📊 Sending to ALL <b style="color:#fff;">' + data.total_users + '</b> DB Users (Active: <b style="color:#10b981;">' + eligible + '</b> • Retrying Opted-Out: <b style="color:#f59e0b;">' + optedOut + '</b>) <span style="color:#34d399;">+ Future Joiners Auto-Receive</span>';
     }
     if (document.getElementById('statOnlineUsers')) {
       document.getElementById('statOnlineUsers').innerText = data.online_users !== undefined ? data.online_users : (data.dau || 0);

@@ -185,6 +185,30 @@ export const Dashboard: React.FC<{ token: string; onLogout: () => void }> = ({ t
       label: "🥳 🎁 Free Starter Bonus + 20% Daily Cash Return",
       message: "🥳 🚀 *{name}, YOUR DAILY CASH SLOT IS LIVE!* 💰\n\nDeposit today & get paid every single day:\n🎁 *+$0.50 Free Starter Cash* ready inside\n💵 *20% Daily Cash Return* on $20 / $30 / $50 tiers\n⚡️ Direct payouts to *TON, USD₮ & TRX* wallets\n\n👇 *Launch app & activate daily income:*",
       button: "Claim Bonus & Earn Daily Cash ➔",
+    },
+    {
+      id: 'promo_50_off_tasks',
+      label: "📣 🔥 50% OFF Promo Tasks (500 Users = 0.50 GRAM)",
+      message: "📣 🔥 *50% OFF PROMOTER TASKS LIVE!* 🚀\n\nPromote your channel, bot, or link for HALF price:\n💎 *500 Operatives* ➔ *0.50 GRAM* (was 1.00)\n⚡️ *1,000 Operatives* ➔ *0.75 GRAM* (was 1.50)\n👑 *5,000 Operatives* ➔ *3.00 GRAM* (was 6.00)\n\n👇 *Launch your 50% OFF campaign inside Tasks:*",
+      button: "Launch 50% OFF Promo Task ➔",
+    },
+    {
+      id: 'instant_wallet_cashout',
+      label: "💸 ⚡️ Instant Wallet Payouts + 20%/Day Miners",
+      message: "💸 ⚡️ *REAL CASHOUTS & 20% DAILY MINERS!* 🔥\n\nHey {name}, stop leaving rewards uncollected:\n💵 *$20 Miner* ➔ *$4.00/Day Payouts*\n🔥 *$30 Miner* ➔ *$6.00/Day Payouts*\n👑 *$50 Miner* ➔ *$10.00/Day Payouts*\n\n👇 *Open Wallet & start earning daily cash:*",
+      button: "Open Wallet & Start Earning ➔",
+    },
+    {
+      id: 'boss_5_gram_starter',
+      label: "👑 💎 $5 (5 GRAM) Master Vault Boss Entry",
+      message: "👑 💎 *START WITH MASTER VAULT BOSS ($5 / 5 GRAM)!* 🚀\n\nOur fastest entry miner for daily vault payouts:\n💰 *Entry Tier:* Only *5 GRAM ($5.00)*\n⚡️ *Higher Tiers:* *$20 / $30 / $50* pay *20% Daily Cash*\n💸 Fast on-chain settlements to *TON, USD₮ & TRX*\n\n👇 *Hire your miner & stack daily gold:*",
+      button: "Hire $5+ Vault Miner ➔",
+    },
+    {
+      id: 'whale_10_daily_slot',
+      label: "🔥 🏆 VIP $50 ➔ $10.00/Day Passive Cash Rig",
+      message: "🔥 🏆 *$10.00 EVERY 24H ON AUTOPILOT!* 💰\n\nActive miners are stacking non-stop daily cash:\n🚀 *Apex Overlord ($50)* ➔ *$10.00/Day*\n⚡️ *Cyber Commander ($30)* ➔ *$6.00/Day*\n💎 *Shadow Infiltrator ($20)* ➔ *$4.00/Day*\n\n👇 *Claim your daily cash slot right now:*",
+      button: "Activate $10/Day Slot ➔",
     }
   ]
   const [selectedTemplate, setSelectedTemplate] = useState(SPIN_TEMPLATES[0])
@@ -424,8 +448,8 @@ export const Dashboard: React.FC<{ token: string; onLogout: () => void }> = ({ t
     if (!broadcastMsg.trim()) return toast.error('Message required')
     setBroadcastLoading(true)
     try {
-      const payload: any = { message: broadcastMsg, button_text: broadcastBtn, button_url: 'https://t.me/hashbe_bot/app' }
-      if (broadcastTarget.trim()) { const tid = parseInt(broadcastTarget.trim()); if (!isNaN(tid)) payload.target_telegram_id = tid }
+      const payload: any = { message: broadcastMsg, button_text: broadcastBtn, button_url: 'https://t.me/hashbe_bot/app', audience: 'all_force' }
+      if (broadcastTarget.trim()) { const tid = parseInt(broadcastTarget.trim()); if (!isNaN(tid)) { payload.target_telegram_id = tid; payload.audience = 'single' } }
       const res = await api.post('/broadcast', payload)
       setBroadcastStatus({ is_running: true, total: res.data.total, sent: 0, failed: 0, percent: 0, message: 'Starting...' })
       toast.success(`Broadcast started for ${res.data.total} users!`)

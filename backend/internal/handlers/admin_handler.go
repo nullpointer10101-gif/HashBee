@@ -1208,7 +1208,8 @@ func (h *AdminHandler) Broadcast(c *gin.Context) {
 		}
 		recipients = append(recipients, bot.BroadcastRecipient{TelegramID: req.TargetTelegramID, FirstName: fn})
 	} else {
-		// "all", "all_force", or "both": Query registered users ordered by created_at DESC so latest users are processed FIRST
+		// By default ("all", "all_force", "", "both"): ALWAYS send to ALL registered non-banned users (latest + past + retry opted-out),
+		// auto-restoring anyone reachable! Only filter opted_out_notifications if explicitly requested via audience="active_only".
 		query := `
 			SELECT telegram_id, fn, was_opted_out
 			FROM (
@@ -1220,13 +1221,11 @@ func (h *AdminHandler) Broadcast(c *gin.Context) {
 				FROM users
 				WHERE telegram_id > 0
 				  AND (status IS NULL OR status != 'banned')
-				  AND COALESCE(opted_out_notifications, false) = false
 				ORDER BY telegram_id, created_at DESC
 			) u
 			ORDER BY created_at DESC
 		`
-		if req.Audience == "all_force" {
-			// Full past + latest + previously opted-out users (re-tries everyone and auto-restores reachable users)
+		if req.Audience == "active_only" {
 			query = `
 				SELECT telegram_id, fn, was_opted_out
 				FROM (
@@ -1238,6 +1237,7 @@ func (h *AdminHandler) Broadcast(c *gin.Context) {
 					FROM users
 					WHERE telegram_id > 0
 					  AND (status IS NULL OR status != 'banned')
+					  AND COALESCE(opted_out_notifications, false) = false
 					ORDER BY telegram_id, created_at DESC
 				) u
 				ORDER BY created_at DESC
@@ -1416,6 +1416,58 @@ Deposit today & get paid every single day:
 		ButtonText: "Claim Bonus & Earn Daily Cash ➔",
 		ButtonURL:  "https://miniapp-five-topaz.vercel.app",
 	},
+	{
+		Key: "promo_50_off_tasks",
+		Message: `📣 🔥 *50% OFF PROMOTER TASKS LIVE!* 🚀
+
+Promote your channel, bot, or link for HALF price:
+💎 *500 Operatives* ➔ *0.50 GRAM* (was 1.00)
+⚡️ *1,000 Operatives* ➔ *0.75 GRAM* (was 1.50)
+👑 *5,000 Operatives* ➔ *3.00 GRAM* (was 6.00)
+
+👇 *Launch your 50% OFF campaign inside Tasks:*`,
+		ButtonText: "Launch 50% OFF Promo Task ➔",
+		ButtonURL:  "https://miniapp-five-topaz.vercel.app",
+	},
+	{
+		Key: "instant_wallet_cashout",
+		Message: `💸 ⚡️ *REAL CASHOUTS & 20% DAILY MINERS!* 🔥
+
+Hey {name}, stop leaving rewards uncollected:
+💵 *$20 Miner* ➔ *$4.00/Day Payouts*
+🔥 *$30 Miner* ➔ *$6.00/Day Payouts*
+👑 *$50 Miner* ➔ *$10.00/Day Payouts*
+
+👇 *Open Wallet & start earning daily cash:*`,
+		ButtonText: "Open Wallet & Start Earning ➔",
+		ButtonURL:  "https://miniapp-five-topaz.vercel.app",
+	},
+	{
+		Key: "boss_5_gram_starter",
+		Message: `👑 💎 *START WITH MASTER VAULT BOSS ($5 / 5 GRAM)!* 🚀
+
+Our fastest entry miner for daily vault payouts:
+💰 *Entry Tier:* Only *5 GRAM ($5.00)*
+⚡️ *Higher Tiers:* *$20 / $30 / $50* pay *20% Daily Cash*
+💸 Fast on-chain settlements to *TON, USD₮ & TRX*
+
+👇 *Hire your miner & stack daily gold:*`,
+		ButtonText: "Hire $5+ Vault Miner ➔",
+		ButtonURL:  "https://miniapp-five-topaz.vercel.app",
+	},
+	{
+		Key: "whale_10_daily_slot",
+		Message: `🔥 🏆 *$10.00 EVERY 24H ON AUTOPILOT!* 💰
+
+Active miners are stacking non-stop daily cash:
+🚀 *Apex Overlord ($50)* ➔ *$10.00/Day*
+⚡️ *Cyber Commander ($30)* ➔ *$6.00/Day*
+💎 *Shadow Infiltrator ($20)* ➔ *$4.00/Day*
+
+👇 *Claim your daily cash slot right now:*`,
+		ButtonText: "Activate $10/Day Slot ➔",
+		ButtonURL:  "https://miniapp-five-topaz.vercel.app",
+	},
 }
 
 // GET /api/admin/auto-broadcast - Get automated broadcast configuration
@@ -1590,8 +1642,8 @@ func (h *AdminHandler) StartAutoBroadcastWorker(ctx context.Context) {
 						btnURL = "https://miniapp-five-topaz.vercel.app"
 					}
 
-					// Query recipients
-					rows, err := h.db.Query(cctx, `SELECT DISTINCT telegram_id, COALESCE(first_name, username, '') FROM users WHERE telegram_id > 0 AND (status IS NULL OR status != 'banned') AND COALESCE(opted_out_notifications, false) = false`)
+					// Query ALL registered non-banned users (ordered latest first) and auto-restore reachable users
+					rows, err := h.db.Query(cctx, `SELECT telegram_id, fn, was_opted_out FROM (SELECT DISTINCT ON (telegram_id) telegram_id, COALESCE(first_name, username, '') AS fn, COALESCE(opted_out_notifications, false) AS was_opted_out, created_at FROM users WHERE telegram_id > 0 AND (status IS NULL OR status != 'banned') ORDER BY telegram_id, created_at DESC) u ORDER BY created_at DESC`)
 					if err != nil {
 						return
 					}
@@ -1601,8 +1653,9 @@ func (h *AdminHandler) StartAutoBroadcastWorker(ctx context.Context) {
 					for rows.Next() {
 						var id int64
 						var fn string
-						if err := rows.Scan(&id, &fn); err == nil && id > 0 {
-							recipients = append(recipients, bot.BroadcastRecipient{TelegramID: id, FirstName: fn})
+						var wasOptedOut bool
+						if err := rows.Scan(&id, &fn, &wasOptedOut); err == nil && id > 0 {
+							recipients = append(recipients, bot.BroadcastRecipient{TelegramID: id, FirstName: fn, WasOptedOut: wasOptedOut})
 						}
 					}
 

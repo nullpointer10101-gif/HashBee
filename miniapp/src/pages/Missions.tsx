@@ -364,11 +364,11 @@ export const Missions: React.FC<MissionsProps> = ({ defaultTab }) => {
 
     const completions = Number(promoCompletions) || 0
     if (completions < 500) {
-      toast.error('Minimum order is 500 completions (0.50 GRAM)')
+      toast.error('Minimum order is 500 completions (0.25 GRAM)')
       setPromoCompletions(500)
       return
     }
-    const cost = completions * 0.001
+    const cost = completions * 0.0005
     setPublishing(true)
 
     const fallbackMemo = 'CMP' + Math.random().toString(16).substring(2, 8).toUpperCase()
@@ -432,11 +432,11 @@ export const Missions: React.FC<MissionsProps> = ({ defaultTab }) => {
     }
   }
 
-  const calculatedCost = (promoCompletions * 0.001).toFixed(2)
+  const calculatedCost = (promoCompletions * 0.0005).toFixed(2)
 
   // VIEW 4: PAY CAMPAIGN
   if (view === 'pay_campaign' && selectedCampaign) {
-    const cost = selectedCampaign.cost || (selectedCampaign.total_completions * 0.001) || 0.50
+    const cost = selectedCampaign.cost || (selectedCampaign.total_completions * 0.0005) || 0.25
     const campMemo = selectedCampaign.payment_memo || 'CMP' + selectedCampaign.id.replace(/\D/g, '').slice(-6)
 
     return (
@@ -595,7 +595,7 @@ export const Missions: React.FC<MissionsProps> = ({ defaultTab }) => {
 
           <div>
             <label className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider block mb-1">
-              Completions (Min 500 Users = 0.50 GRAM)
+              Completions (50% OFF — Min 500 Users = 0.25 GRAM)
             </label>
             <div className="grid grid-cols-3 gap-1.5 mb-2">
               {[500, 1000, 2000, 5000, 10000].map((num) => (

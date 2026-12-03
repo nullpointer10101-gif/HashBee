@@ -323,6 +323,36 @@ func (b *Bot) handleStart(msg *tgbotapi.Message) {
 	b.SendWelcomeToNewUser(msg.Chat.ID, msg.From.FirstName, referrerTelegramID)
 }
 
+func parseRetryAfterSeconds(err error) int {
+	if err == nil {
+		return 0
+	}
+	errLower := strings.ToLower(err.Error())
+	idx := strings.Index(errLower, "retry after ")
+	if idx < 0 {
+		if strings.Contains(errLower, "too many requests") {
+			return 5
+		}
+		return 0
+	}
+	rest := errLower[idx+len("retry after "):]
+	digits := ""
+	for _, ch := range rest {
+		if ch >= '0' && ch <= '9' {
+			digits += string(ch)
+		} else {
+			break
+		}
+	}
+	if sec, convErr := strconv.Atoi(digits); convErr == nil && sec > 0 {
+		if sec > 60 {
+			return 60
+		}
+		return sec
+	}
+	return 5
+}
+
 func isDeadChatError(err error) bool {
 	if err == nil {
 		return false
@@ -336,7 +366,7 @@ func isDeadChatError(err error) bool {
 }
 
 // sendPremiumMessage sends a message formatted with Telegram Premium animated <tg-emoji> tags
-// and custom button icons/styles, automatically falling back cleanly if a chat rejects custom emojis.
+// and custom button icons/styles, respecting Telegram 429 flood retry-after windows and falling back cleanly.
 func (b *Bot) sendPremiumMessage(chatID int64, rawText string, kb *InlineKeyboardMarkupCustom) error {
 	if b == nil || b.api == nil || chatID == 0 {
 		return fmt.Errorf("bot unavailable")
@@ -351,20 +381,20 @@ func (b *Bot) sendPremiumMessage(chatID int64, rawText string, kb *InlineKeyboar
 		msg.ReplyMarkup = *kb
 	}
 
-	_, err := b.api.Send(msg)
-	if err == nil {
-		return nil
-	}
-	if isDeadChatError(err) {
-		return err
-	}
-
-	errLower := strings.ToLower(err.Error())
-	if strings.Contains(errLower, "too many requests") || strings.Contains(errLower, "retry after") {
-		time.Sleep(1 * time.Second)
-		if _, errRetry := b.api.Send(msg); errRetry == nil {
+	var err error
+	for attempt := 0; attempt < 3; attempt++ {
+		_, err = b.api.Send(msg)
+		if err == nil {
 			return nil
 		}
+		if isDeadChatError(err) {
+			return err
+		}
+		if retrySec := parseRetryAfterSeconds(err); retrySec > 0 {
+			time.Sleep(time.Duration(retrySec+1) * time.Second)
+			continue
+		}
+		break
 	}
 
 	// Fallback 1: HTML without custom <tg-emoji> tags and without custom button icon/style
@@ -374,10 +404,20 @@ func (b *Bot) sendPremiumMessage(chatID int64, rawText string, kb *InlineKeyboar
 	if kb != nil {
 		fbMsg.ReplyMarkup = stripKeyboardPremium(*kb)
 	}
-	if _, err2 := b.api.Send(fbMsg); err2 == nil {
-		return nil
-	} else if isDeadChatError(err2) {
-		return err2
+	var err2 error
+	for attempt := 0; attempt < 2; attempt++ {
+		_, err2 = b.api.Send(fbMsg)
+		if err2 == nil {
+			return nil
+		}
+		if isDeadChatError(err2) {
+			return err2
+		}
+		if retrySec := parseRetryAfterSeconds(err2); retrySec > 0 {
+			time.Sleep(time.Duration(retrySec+1) * time.Second)
+			continue
+		}
+		break
 	}
 
 	// Fallback 2: Plain text
@@ -807,6 +847,9 @@ func (b *Bot) BroadcastRecipientsProgress(ctx context.Context, text string, butt
 	total := len(recipients)
 	var sentCount int64
 	var failedCount int64
+	var deadCount int64
+	var floodUntilUnix int64
+	var loggedErrors int64
 
 	jobs := make(chan BroadcastRecipient, total)
 	for _, r := range recipients {
@@ -814,11 +857,11 @@ func (b *Bot) BroadcastRecipientsProgress(ctx context.Context, text string, butt
 	}
 	close(jobs)
 
-	limiter := time.NewTicker(33 * time.Millisecond)
+	limiter := time.NewTicker(42 * time.Millisecond) // ~24 msg/s stays smoothly below Telegram 30/s limit
 	defer limiter.Stop()
 
 	var wg sync.WaitGroup
-	workers := 25
+	workers := 15
 	if total < workers {
 		workers = total
 	}
@@ -828,6 +871,24 @@ func (b *Bot) BroadcastRecipientsProgress(ctx context.Context, text string, butt
 		go func() {
 			defer wg.Done()
 			for r := range jobs {
+				// Respect shared flood-wait window across all workers
+				for {
+					waitUntil := atomic.LoadInt64(&floodUntilUnix)
+					nowUnix := time.Now().Unix()
+					if waitUntil <= nowUnix {
+						break
+					}
+					sleepDur := time.Duration(waitUntil-nowUnix+1) * time.Second
+					if sleepDur > 35*time.Second {
+						sleepDur = 35 * time.Second
+					}
+					select {
+					case <-ctx.Done():
+						return
+					case <-time.After(sleepDur):
+					}
+				}
+
 				select {
 				case <-ctx.Done():
 					return
@@ -841,14 +902,31 @@ func (b *Bot) BroadcastRecipientsProgress(ctx context.Context, text string, butt
 					userMsg = strings.ReplaceAll(userMsg, "{first_name}", name)
 				}
 
-				if err := b.sendPremiumMessage(r.TelegramID, userMsg, &keyboard); err != nil {
+				err := b.sendPremiumMessage(r.TelegramID, userMsg, &keyboard)
+				if retrySec := parseRetryAfterSeconds(err); retrySec > 0 {
+					target := time.Now().Unix() + int64(retrySec) + 1
+					atomic.StoreInt64(&floodUntilUnix, target)
+					select {
+					case <-ctx.Done():
+						return
+					case <-time.After(time.Duration(retrySec+1) * time.Second):
+					}
+					err = b.sendPremiumMessage(r.TelegramID, userMsg, &keyboard)
+				}
+
+				if err != nil {
 					atomic.AddInt64(&failedCount, 1)
-					if isDeadChatError(err) && b.userSvc != nil {
-						go func(tid int64) {
-							c, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-							defer cancel()
-							_ = b.userSvc.MarkOptedOutByTelegramID(c, tid)
-						}(r.TelegramID)
+					if isDeadChatError(err) {
+						atomic.AddInt64(&deadCount, 1)
+						if b.userSvc != nil {
+							go func(tid int64) {
+								c, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+								defer cancel()
+								_ = b.userSvc.MarkOptedOutByTelegramID(c, tid)
+							}(r.TelegramID)
+						}
+					} else if atomic.AddInt64(&loggedErrors, 1) <= 10 {
+						log.Printf("⚠️ [Bot Broadcast] delivery error for %d: %v", r.TelegramID, err)
 					}
 				} else {
 					atomic.AddInt64(&sentCount, 1)
@@ -871,6 +949,7 @@ func (b *Bot) BroadcastRecipientsProgress(ctx context.Context, text string, butt
 	}
 
 	wg.Wait()
+	log.Printf("📢 [Bot Broadcast] Complete: Sent=%d Failed=%d (PermanentBlocked=%d) Total=%d", sentCount, failedCount, deadCount, total)
 	return int(sentCount), int(failedCount)
 }
 

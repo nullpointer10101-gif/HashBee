@@ -72,19 +72,19 @@ func (s *CampaignService) CreateCampaign(ctx context.Context, ownerID uuid.UUID,
 		}
 	}
 
-	// Promoter Task Pricing: 500 users = 1.0 GRAM, 1,000 users = 1.5 GRAM, 2,500 = 3.5 GRAM, 5,000 = 6.0 GRAM
+	// Promoter Task Pricing (50% OFF): 500 users = 0.50 GRAM, 1,000 users = 0.75 GRAM, 2,500 = 1.75 GRAM, 5,000 = 3.00 GRAM
 	var totalCostGRAM float64
 	switch {
 	case req.TotalCompletions <= 500:
-		totalCostGRAM = 1.00
+		totalCostGRAM = 0.50
 	case req.TotalCompletions <= 1000:
-		totalCostGRAM = 1.50
+		totalCostGRAM = 0.75
 	case req.TotalCompletions <= 2500:
-		totalCostGRAM = 3.50
+		totalCostGRAM = 1.75
 	case req.TotalCompletions <= 5000:
-		totalCostGRAM = 6.00
+		totalCostGRAM = 3.00
 	default:
-		totalCostGRAM = float64(req.TotalCompletions) * 0.0012
+		totalCostGRAM = float64(req.TotalCompletions) * 0.0006
 	}
 	memo := generateMemo()
 

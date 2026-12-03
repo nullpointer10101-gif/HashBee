@@ -52,10 +52,10 @@ interface AdStatus {
 const DEPOSIT_ADDRESS = 'UQDAqNQO65I06uJT4oxnfQPAQoE3qnMYYSeXtat_fF-JioNR';
 
 const PROMOTER_TIERS = [
-  { users: 500, costGram: 1.0, label: '500 Operatives', popular: false, badge: 'Starter' },
-  { users: 1000, costGram: 1.5, label: '1,000 Operatives', popular: true, badge: '🔥 Most Popular' },
-  { users: 2500, costGram: 3.5, label: '2,500 Operatives', popular: false, badge: '⚡ High Impact' },
-  { users: 5000, costGram: 6.0, label: '5,000 Operatives', popular: false, badge: '👑 Mega Viral' },
+  { users: 500, costGram: 0.5, originalGram: 1.0, label: '500 Operatives', popular: false, badge: '🔥 50% OFF • Starter' },
+  { users: 1000, costGram: 0.75, originalGram: 1.5, label: '1,000 Operatives', popular: true, badge: '🔥 50% OFF • Popular' },
+  { users: 2500, costGram: 1.75, originalGram: 3.5, label: '2,500 Operatives', popular: false, badge: '⚡ 50% OFF • Impact' },
+  { users: 5000, costGram: 3.0, originalGram: 6.0, label: '5,000 Operatives', popular: false, badge: '👑 50% OFF • Mega' },
 ];
 
 export default function TasksTab({ onShowToast, onRefreshUser }: TasksTabProps) {
@@ -606,8 +606,9 @@ export default function TasksTab({ onShowToast, onRefreshUser }: TasksTabProps) 
                             </span>
                           )}
                           <div className="text-xs font-black text-white truncate">{tier.label}</div>
-                          <div className="text-xs font-bold text-amber-400 mt-0.5">
-                            {tier.costGram.toFixed(2)} GRAM
+                          <div className="text-xs font-bold text-amber-400 mt-0.5 flex items-center gap-1.5">
+                            <span>{tier.costGram.toFixed(2)} GRAM</span>
+                            <span className="text-[10px] text-[#64748b] line-through">{tier.originalGram.toFixed(2)}</span>
                           </div>
                         </button>
                       );
@@ -626,7 +627,7 @@ export default function TasksTab({ onShowToast, onRefreshUser }: TasksTabProps) 
                   ) : (
                     <>
                       <PlusCircle className="w-4 h-4 shrink-0" />
-                      <span>Generate Invoice ({selectedTier.costGram.toFixed(2)} GRAM)</span>
+                      <span>Generate Invoice ({selectedTier.costGram.toFixed(2)} GRAM — 50% OFF)</span>
                     </>
                   )}
                 </button>
