@@ -579,9 +579,56 @@ export const Dashboard: React.FC<{ token: string; onLogout: () => void }> = ({ t
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex">
-      {/* Sidebar Navigation */}
-      <aside className="w-64 bg-slate-900 border-r border-slate-800 p-4 flex flex-col justify-between">
+    <div className="min-h-screen min-h-[100dvh] bg-slate-950 text-slate-100 flex flex-col md:flex-row overflow-x-hidden">
+      {/* Mobile / iOS Sticky Header + Horizontal Tabs */}
+      <div className="md:hidden sticky top-0 z-40 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-3 pb-2.5 pt-[max(0.75rem,env(safe-area-inset-top))]">
+        <div className="flex items-center justify-between gap-2 mb-2.5">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="text-xl">🏛️</span>
+            <div className="min-w-0">
+              <h1 className="font-black text-amber-400 text-sm leading-tight truncate">Vaultfinity HQ</h1>
+              <span className="text-[10px] text-amber-400/70 font-mono uppercase">Cyber Heist Control</span>
+            </div>
+          </div>
+          <button
+            onClick={onLogout}
+            className="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 text-xs font-bold shrink-0"
+          >
+            Sign Out
+          </button>
+        </div>
+        <nav className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar" style={{ WebkitOverflowScrolling: 'touch' }}>
+          {[
+            { id: 'overview', label: '📊 Overview', badge: null },
+            { id: 'withdrawals', label: '💸 Payouts', badge: withdrawals.length },
+            { id: 'deposits', label: '💰 Deposits', badge: null },
+            { id: 'users', label: '🥷 Users', badge: null },
+            { id: 'campaigns', label: '📢 Missions', badge: null },
+            { id: 'broadcast', label: '📣 Broadcast', badge: null },
+            { id: 'settings', label: '⚙️ Settings', badge: null },
+          ].map((item) => (
+            <button
+              key={item.id}
+              onClick={() => setActiveTab(item.id as any)}
+              className={`shrink-0 whitespace-nowrap flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
+                activeTab === item.id
+                  ? 'bg-amber-500 text-slate-950 font-extrabold'
+                  : 'bg-slate-800/70 text-slate-300 border border-slate-700/60'
+              }`}
+            >
+              <span>{item.label}</span>
+              {item.badge !== null && item.badge > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full bg-rose-500 text-white font-bold text-[10px]">
+                  {item.badge}
+                </span>
+              )}
+            </button>
+          ))}
+        </nav>
+      </div>
+
+      {/* Desktop Sidebar Navigation */}
+      <aside className="hidden md:flex w-64 shrink-0 bg-slate-900 border-r border-slate-800 p-4 flex-col justify-between">
         <div>
           <div className="flex items-center gap-3 px-2 py-3 mb-6">
             <span className="text-3xl">🏛️</span>
@@ -630,11 +677,11 @@ export const Dashboard: React.FC<{ token: string; onLogout: () => void }> = ({ t
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex-1 p-8 overflow-y-auto">
+      <main className="flex-1 min-w-0 p-3.5 sm:p-5 md:p-8 overflow-y-auto pb-[max(2rem,env(safe-area-inset-bottom))]">
         {/* Overview Tab */}
         {activeTab === 'overview' && (
           <div className="space-y-6">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-2xl font-black text-slate-100 flex items-center gap-2.5">
                   <span>🏛️</span> Vaultfinity Cyber Heist Command
@@ -1326,7 +1373,7 @@ export const Dashboard: React.FC<{ token: string; onLogout: () => void }> = ({ t
 
             <div className="mb-4">
               <label className="text-xs font-bold text-slate-400 uppercase block mb-2">Quick Templates</label>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                 {SPIN_TEMPLATES.map((t) => (
                   <button key={t.id} onClick={() => { setSelectedTemplate(t); setBroadcastMsg(t.message); setBroadcastBtn(t.button) }}
                     className={`text-left p-3 rounded-xl text-xs font-semibold border transition-all ${selectedTemplate.id === t.id ? 'bg-amber-500/15 border-amber-500/40 text-amber-300' : 'bg-slate-900 border-slate-700 text-slate-400 hover:border-slate-600'}`}>
@@ -1341,7 +1388,7 @@ export const Dashboard: React.FC<{ token: string; onLogout: () => void }> = ({ t
                 <label className="text-xs font-bold text-slate-400 uppercase block mb-1.5">Message</label>
                 <textarea value={broadcastMsg} onChange={(e) => setBroadcastMsg(e.target.value)} rows={6} className="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-sm text-slate-100 font-mono focus:outline-none focus:border-amber-500 resize-none" />
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="text-xs font-bold text-slate-400 uppercase block mb-1.5">Button Text</label>
                   <input type="text" value={broadcastBtn} onChange={(e) => setBroadcastBtn(e.target.value)} className="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-sm text-slate-100 focus:outline-none focus:border-amber-500" />
@@ -1503,7 +1550,7 @@ export const Dashboard: React.FC<{ token: string; onLogout: () => void }> = ({ t
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="text-xs font-bold text-slate-300 uppercase block mb-1.5">
                     Tier 1 Syndicate Cut (%)

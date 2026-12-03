@@ -2,7 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
 <title>HashBee Admin Control Center</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -20,29 +22,36 @@
     --text-main: #f3f4f6;
     --text-muted: #9ca3af;
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Outfit', sans-serif; }
-  body { background: var(--bg-primary); color: var(--text-main); min-height: 100vh; display: flex; flex-direction: column; }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Outfit', sans-serif; -webkit-tap-highlight-color: transparent; }
+  html, body { max-width: 100%; overflow-x: hidden; -webkit-text-size-adjust: 100%; }
+  body { background: var(--bg-primary); color: var(--text-main); min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
   .font-mono { font-family: 'JetBrains Mono', monospace; }
   
-  .container { max-width: 1400px; margin: 0 auto; padding: 24px; width: 100%; }
-  .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 20px; }
+  .container { max-width: 1400px; margin: 0 auto; padding: 24px; padding-bottom: max(24px, env(safe-area-inset-bottom)); width: 100%; }
+  .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 20px; min-width: 0; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+  .grid-2-tight { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  .action-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   
-  header { background: #0e1412; border-bottom: 1px solid var(--border); padding: 14px 28px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 50; }
-  .brand { display: flex; align-items: center; gap: 12px; font-weight: 900; font-size: 20px; letter-spacing: 1px; }
+  header { background: #0e1412; border-bottom: 1px solid var(--border); padding: 14px 28px; padding-top: max(14px, env(safe-area-inset-top)); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; position: sticky; top: 0; z-index: 50; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 900; font-size: 20px; letter-spacing: 1px; flex-shrink: 0; }
   .brand-badge { background: linear-gradient(135deg, #f59e0b, #d97706); color: #000; padding: 4px 10px; border-radius: 8px; font-size: 11px; font-weight: 900; }
   
   .nav-tabs { display: flex; gap: 8px; margin-bottom: 24px; border-bottom: 1px solid var(--border); padding-bottom: 12px; flex-wrap: wrap; }
-  .tab-btn { background: transparent; border: 1px solid transparent; color: var(--text-muted); padding: 10px 18px; border-radius: 12px; font-weight: 700; cursor: pointer; transition: all 0.2s; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+  .nav-tabs::-webkit-scrollbar { display: none; }
+  .tab-btn { background: transparent; border: 1px solid transparent; color: var(--text-muted); padding: 10px 18px; border-radius: 12px; font-weight: 700; cursor: pointer; transition: all 0.2s; font-size: 14px; display: flex; align-items: center; gap: 8px; white-space: nowrap; flex-shrink: 0; }
   .tab-btn:hover { color: #fff; background: #16201c; }
   .tab-btn.active { color: #000; background: #f59e0b; border-color: #f59e0b; font-weight: 800; box-shadow: 0 0 20px rgba(245,158,11,0.3); }
 
   .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 24px; }
-  .stat-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; position: relative; overflow: hidden; }
+  .stat-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; position: relative; overflow: hidden; min-width: 0; }
   .stat-title { font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
-  .stat-val { font-size: 24px; font-weight: 900; margin-top: 4px; color: #fff; }
+  .stat-val { font-size: 24px; font-weight: 900; margin-top: 4px; color: #fff; overflow-wrap: anywhere; }
   .stat-accent { height: 3px; position: absolute; bottom: 0; left: 0; right: 0; }
 
-  .table-wrap { overflow-x: auto; margin-top: 16px; border-radius: 14px; border: 1px solid var(--border); background: #0c110f; }
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; margin-top: 16px; border-radius: 14px; border: 1px solid var(--border); background: #0c110f; }
   table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
   th { background: #0e1513; padding: 14px 16px; color: var(--text-muted); font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--border); white-space: nowrap; }
   td { padding: 14px 16px; border-bottom: 1px solid #141e1a; vertical-align: middle; }
@@ -54,7 +63,7 @@
   .badge-completed { background: rgba(6,182,212,0.15); color: #06b6d4; border: 1px solid rgba(6,182,212,0.3); }
   .badge-cancelled { background: rgba(239,68,68,0.15); color: #ef4444; border: 1px solid rgba(239,68,68,0.3); }
 
-  .btn { padding: 8px 14px; border-radius: 10px; font-weight: 800; font-size: 12px; cursor: pointer; border: none; transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px; text-transform: uppercase; text-decoration: none; }
+  .btn { padding: 8px 14px; min-height: 38px; border-radius: 10px; font-weight: 800; font-size: 12px; cursor: pointer; border: none; transition: all 0.2s; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-transform: uppercase; text-decoration: none; touch-action: manipulation; }
   .btn-primary { background: #10b981; color: #000; }
   .btn-primary:hover { background: #059669; }
   .btn-gold { background: #f59e0b; color: #000; }
@@ -66,17 +75,17 @@
   .btn-telegram { background: #0088cc; color: #fff; }
   .btn-telegram:hover { background: #0077b5; }
 
-  .form-group { margin-bottom: 16px; }
+  .form-group { margin-bottom: 16px; min-width: 0; }
   .form-label { display: block; font-size: 11px; font-weight: 800; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
-  .form-input { width: 100%; background: #0c100f; border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; color: #fff; font-size: 13px; outline: none; transition: border-color 0.2s; }
+  .form-input { width: 100%; background: #0c100f; border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; color: #fff; font-size: 13px; outline: none; transition: border-color 0.2s; max-width: 100%; }
   .form-input:focus { border-color: var(--accent-gold); box-shadow: 0 0 0 2px rgba(245,158,11,0.2); }
 
-  .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.82); backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; z-index: 1000; padding: 16px; }
-  .modal-card { background: #111715; border: 1px solid var(--border); border-radius: 18px; max-width: 520px; width: 100%; padding: 24px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.8); max-height: 90vh; overflow-y: auto; }
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.82); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; z-index: 1000; padding: 12px; }
+  .modal-card { background: #111715; border: 1px solid var(--border); border-radius: 18px; max-width: 520px; width: 100%; padding: 24px; padding-bottom: max(24px, env(safe-area-inset-bottom)); box-shadow: 0 25px 50px -12px rgba(0,0,0,0.8); max-height: 90vh; max-height: 88dvh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
   .modal-card-lg { max-width: 980px; }
 
-  .sub-tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-bottom: 16px; overflow-x: auto; }
-  .sub-tab-btn { background: transparent; border: 1px solid transparent; color: var(--text-muted); padding: 8px 14px; border-radius: 8px; font-weight: 700; font-size: 12px; cursor: pointer; transition: all 0.2s; white-space: nowrap; }
+  .sub-tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-bottom: 16px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .sub-tab-btn { background: transparent; border: 1px solid transparent; color: var(--text-muted); padding: 8px 14px; border-radius: 8px; font-weight: 700; font-size: 12px; cursor: pointer; transition: all 0.2s; white-space: nowrap; flex-shrink: 0; }
   .sub-tab-btn:hover { color: #fff; background: #16201c; }
   .sub-tab-btn.active { color: #f59e0b; background: rgba(245,158,11,0.15); border-color: rgba(245,158,11,0.3); }
 
@@ -86,12 +95,43 @@
   .chip.active { background: #f59e0b; color: #000; border-color: #f59e0b; }
 
   /* Telegram Mock Preview */
-  .tg-preview-bubble { background: #212d27; border: 1px solid #2e423b; border-radius: 16px; padding: 16px; max-width: 400px; color: #fff; font-size: 13px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; box-shadow: 0 10px 25px rgba(0,0,0,0.4); }
+  .tg-preview-bubble { background: #212d27; border: 1px solid #2e423b; border-radius: 16px; padding: 16px; max-width: 400px; width: 100%; color: #fff; font-size: 13px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; box-shadow: 0 10px 25px rgba(0,0,0,0.4); }
   .tg-preview-btn { margin-top: 12px; background: #0088cc; color: #fff; border-radius: 10px; padding: 10px 14px; text-align: center; font-weight: 800; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid rgba(255,255,255,0.15); }
 
-  #toast { position: fixed; top: 24px; right: 24px; padding: 14px 22px; border-radius: 12px; font-size: 14px; font-weight: 800; display: none; z-index: 99999; box-shadow: 0 10px 30px rgba(0,0,0,0.8); border: 1px solid rgba(255,255,255,0.2); }
+  #toast { position: fixed; top: max(20px, env(safe-area-inset-top)); right: 20px; padding: 14px 22px; border-radius: 12px; font-size: 14px; font-weight: 800; display: none; z-index: 99999; box-shadow: 0 10px 30px rgba(0,0,0,0.8); border: 1px solid rgba(255,255,255,0.2); }
   .toast-success { background: #10b981; color: #000; }
   .toast-error { background: #ef4444; color: #fff; }
+
+  /* iOS / Mobile Responsive Breakpoints */
+  @media (max-width: 900px) {
+    .grid-2 { grid-template-columns: 1fr !important; gap: 14px !important; }
+    .grid-3 { grid-template-columns: 1fr !important; gap: 12px !important; }
+  }
+  @media (max-width: 768px) {
+    header { padding: 12px 14px; padding-top: max(12px, env(safe-area-inset-top)); }
+    .brand { font-size: 16px; gap: 8px; }
+    .brand-badge { font-size: 9px; padding: 3px 7px; }
+    #authControls { width: 100%; justify-content: space-between; gap: 6px !important; flex-wrap: wrap; }
+    #adminEmail { display: none; }
+    .container { padding: 14px 12px; padding-bottom: max(28px, env(safe-area-inset-bottom)); }
+    .card { padding: 14px; border-radius: 14px; }
+    .nav-tabs { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; gap: 6px; padding-bottom: 10px; margin-bottom: 16px; }
+    .tab-btn { padding: 9px 13px; font-size: 13px; min-height: 42px; }
+    .grid-2-tight { grid-template-columns: 1fr !important; gap: 0 !important; }
+    .form-input { font-size: 16px !important; min-height: 44px; -webkit-appearance: none; appearance: none; }
+    select.form-input { padding-right: 28px; }
+    .btn { min-height: 42px; font-size: 12px; }
+    .action-row { width: 100%; }
+    .action-row .btn, .action-row .filter-ctrl { flex: 1 1 auto; width: 100% !important; min-width: 0 !important; }
+    #toast { left: 12px; right: 12px; top: max(12px, env(safe-area-inset-top)); text-align: center; }
+    .modal-card { padding: 16px; border-radius: 16px; }
+  }
+  @media (max-width: 540px) {
+    .stats-grid { grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+    .stat-card { padding: 12px; }
+    .stat-val { font-size: 18px; }
+    .stat-title { font-size: 10px; }
+  }
 </style>
 </head>
 <body>
@@ -194,9 +234,9 @@
           <h2 style="font-size:20px; font-weight:900;">Boost Campaigns Manager</h2>
           <p style="font-size:13px; color:var(--text-muted);">Manage, activate, or instantly add/delete advertiser campaigns</p>
         </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <div class="action-row">
           <button onclick="openCreateCampaignModal()" class="btn btn-gold">➕ Create New Campaign</button>
-          <select id="campStatusFilter" class="form-input" style="width:170px; padding:8px 12px; font-size:12px;" onchange="loadCampaigns()">
+          <select id="campStatusFilter" class="form-input filter-ctrl" style="width:170px; padding:8px 12px; font-size:12px;" onchange="loadCampaigns()">
             <option value="">All Statuses</option>
             <option value="waiting_for_payment">Waiting for Payment</option>
             <option value="active">Active (Live)</option>
@@ -234,7 +274,7 @@
         <p style="font-size:13px; color:var(--text-muted);">Send rich announcement templates with one-click app launch buttons to all registered users</p>
       </div>
 
-      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:24px; align-items:start;">
+      <div class="grid-2">
         <!-- Left: Composer -->
         <div class="card">
           <h3 style="font-size:16px; font-weight:900; margin-bottom:14px;">📝 Message Composer</h3>
@@ -261,7 +301,7 @@
             <textarea id="broadcastMsg" class="form-input font-mono" rows="7" style="resize:vertical;" oninput="updatePreview()" placeholder="Type your broadcast message here..."></textarea>
           </div>
 
-          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+          <div class="grid-2-tight">
             <div class="form-group">
               <label class="form-label">Button Text</label>
               <input type="text" id="broadcastBtnText" class="form-input" value="Start Earning Daily Cash ➔" oninput="updatePreview()">
@@ -347,7 +387,7 @@
           </div>
         </div>
 
-        <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:16px;">
+        <div class="grid-3">
           <div class="form-group">
             <label class="form-label" style="color:#fbbf24; font-weight:800;">⚙️ Auto-Pilot Switch</label>
             <select id="autoBroadcastEnabled" class="form-input" style="font-weight:700;">
@@ -421,7 +461,7 @@ Hey {name}, put your capital to work 24/7:
 👇 *Tap below & start earning daily cash:*</textarea>
           </div>
 
-          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+          <div class="grid-2-tight">
             <div class="form-group">
               <label class="form-label">Button Text</label>
               <input type="text" id="autoBroadcastBtnText" class="form-input" value="Start Earning Daily Cash ➔">
@@ -437,7 +477,7 @@ Hey {name}, put your capital to work 24/7:
           <div style="font-size:12px; color:#9ca3af;">
             <span>🕒 Last Sent: <b id="autoBroadcastLastRun" style="color:#fbbf24;">Never</b></span>
           </div>
-          <div style="display:flex; gap:8px;">
+          <div class="action-row">
             <button type="button" onclick="testSendAutoBroadcast()" class="btn" style="background:#1e293b; color:#38bdf8; border:1px solid #0284c7; padding:12px 18px; font-size:13px; font-weight:800;">
               ⚡ Test Send 1 Message Now
             </button>
@@ -465,7 +505,7 @@ Hey {name}, put your capital to work 24/7:
           </div>
         </div>
 
-        <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:16px;">
+        <div class="grid-3">
           <div class="form-group">
             <label class="form-label" style="color:#34d399; font-weight:800;">⚙️ Auto-Mirror Switch</label>
             <select id="payoutMirrorEnabled" class="form-input" style="font-weight:700;">
@@ -500,7 +540,7 @@ Hey {name}, put your capital to work 24/7:
           <div style="font-size:12px; color:#9ca3af;">
             <span>🔄 Auto-checks source channel every <b>45 seconds</b> in background.</span>
           </div>
-          <div style="display:flex; gap:8px;">
+          <div class="action-row">
             <button type="button" onclick="testPayoutMirror()" id="testPayoutMirrorBtn" class="btn" style="background:#1e293b; color:#38bdf8; border:1px solid #0284c7; padding:12px 18px; font-size:13px; font-weight:800;">
               🧪 Send Test Proof Post
             </button>
@@ -522,11 +562,11 @@ Hey {name}, put your capital to work 24/7:
           <h2 style="font-size:20px; font-weight:900;">Platform Users Intelligence</h2>
           <span id="usersTotalBadge" class="badge" style="background:#1e2d27; color:#10b981; font-size:12px; font-weight:800;">0 Total</span>
         </div>
-        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <div class="action-row">
           <button onclick="exportUsersCSV()" class="btn btn-secondary" style="padding:8px 12px; font-size:12px;" title="Export currently filtered users to CSV">
             📥 Export CSV
           </button>
-          <select id="userSortFilter" class="form-input" style="width:160px; padding:8px 10px; font-size:12px; background:#0f1714; color:#fff; border:1px solid #1c2b24;" onchange="loadUsers(0)">
+          <select id="userSortFilter" class="form-input filter-ctrl" style="width:160px; padding:8px 10px; font-size:12px; background:#0f1714; color:#fff; border:1px solid #1c2b24;" onchange="loadUsers(0)">
             <option value="deposit_desc">💎 Highest Real Deposits</option>
             <option value="created_desc">🕒 Newest First</option>
             <option value="created_asc">⏳ Oldest First</option>
@@ -535,19 +575,19 @@ Hey {name}, put your capital to work 24/7:
             <option value="referrals_desc">👥 Most Referrals</option>
             <option value="balance_desc">🍯 Most Honey</option>
           </select>
-          <select id="userStatusFilter" class="form-input" style="width:120px; padding:8px 10px; font-size:12px; background:#0f1714; color:#fff; border:1px solid #1c2b24;" onchange="loadUsers(0)">
+          <select id="userStatusFilter" class="form-input filter-ctrl" style="width:120px; padding:8px 10px; font-size:12px; background:#0f1714; color:#fff; border:1px solid #1c2b24;" onchange="loadUsers(0)">
             <option value="">All Status</option>
             <option value="active">Active</option>
             <option value="banned">Banned</option>
             <option value="flagged">Flagged</option>
           </select>
-          <select id="userPageSize" class="form-input" style="width:110px; padding:8px 10px; font-size:12px; background:#0f1714; color:#fff; border:1px solid #1c2b24;" onchange="loadUsers(0)">
+          <select id="userPageSize" class="form-input filter-ctrl" style="width:110px; padding:8px 10px; font-size:12px; background:#0f1714; color:#fff; border:1px solid #1c2b24;" onchange="loadUsers(0)">
             <option value="50">50 / page</option>
             <option value="100">100 / page</option>
             <option value="250">250 / page</option>
             <option value="500">500 / page</option>
           </select>
-          <input type="text" id="userSearch" class="form-input" placeholder="Search Telegram ID, username, name..." style="width:210px; padding:8px 12px; font-size:12px;" onkeyup="if(event.key==='Enter')loadUsers(0)">
+          <input type="text" id="userSearch" class="form-input filter-ctrl" placeholder="Search Telegram ID, username, name..." style="width:210px; padding:8px 12px; font-size:12px;" onkeyup="if(event.key==='Enter')loadUsers(0)">
           <button onclick="loadUsers(0)" class="btn btn-gold" style="padding:8px 14px;">🔍 Search</button>
         </div>
       </div>
@@ -709,18 +749,18 @@ Hey {name}, put your capital to work 24/7:
 <!-- ========================================================================= -->
 <div id="userDetailModal" class="modal-backdrop">
   <div class="modal-card modal-card-lg">
-    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:16px; margin-bottom:18px;">
-      <div style="display:flex; align-items:center; gap:12px;">
-        <div id="uModalAvatar" style="width:48px; height:48px; border-radius:14px; background:rgba(245,158,11,0.2); border:1px solid rgba(245,158,11,0.4); display:flex; align-items:center; justify-content:center; font-weight:900; font-size:22px; color:#f59e0b;">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; border-bottom:1px solid var(--border); padding-bottom:16px; margin-bottom:18px;">
+      <div style="display:flex; align-items:center; gap:12px; min-width:0;">
+        <div id="uModalAvatar" style="width:48px; height:48px; border-radius:14px; background:rgba(245,158,11,0.2); border:1px solid rgba(245,158,11,0.4); display:flex; align-items:center; justify-content:center; font-weight:900; font-size:22px; color:#f59e0b; flex-shrink:0;">
           U
         </div>
-        <div>
-          <div style="display:flex; align-items:center; gap:8px;">
+        <div style="min-width:0;">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
             <h3 id="uModalName" style="font-size:19px; font-weight:900; color:#fff;">User Name</h3>
             <span id="uModalStatusBadge" class="badge badge-active">ACTIVE</span>
             <span id="uModalLangBadge" class="badge" style="background:#1e2d27; color:#9ca3af; font-size:10px;">EN</span>
           </div>
-          <div style="display:flex; align-items:center; gap:10px; font-size:12px; color:var(--text-muted); margin-top:2px;">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:12px; color:var(--text-muted); margin-top:4px;">
             <span id="uModalUsername" class="font-mono" style="color:#06b6d4;">@username</span>
             <span>•</span>
             <span class="font-mono">TG ID: <strong id="uModalTgId" style="color:#fff;">0</strong></span>
@@ -1015,7 +1055,7 @@ Hey {name}, put your capital to work 24/7:
           <option value="link">Website Link</option>
         </select>
       </div>
-      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+      <div class="grid-2-tight">
         <div class="form-group">
           <label class="form-label">Total Completions</label>
           <input type="number" id="newCampCompletions" class="form-input" value="100" min="1" required>
