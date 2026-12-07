@@ -4,23 +4,21 @@ const pool = new Pool({
   ssl: { rejectUnauthorized: false }
 });
 
-const defaultMsg = `✅ 🚀 *VERIFIED DAILY CASH PAYOUTS LIVE!* 💎
+const defaultMsg = `🔥 *{name}, MAKE DAILY CASH ON AUTOPILOT!* 💰
 
-On-chain transparent returns paid every 24H:
-💵 *Invest $20* ➔ *Get $4.00 Daily*
-🔥 *Invest $30* ➔ *Get $6.00 Daily*
-👑 *Invest $50* ➔ *Get $10.00 Daily*
+💵 *Invest $20* ➔ *Get $4/Day*
+💎 *Invest $30* ➔ *Get $6/Day*
+👑 *Invest $50* ➔ *Get $10/Day*
 
-💯 Instant TON / USD₮ / TRX cashouts • Zero fees
-👇 *Start your verified daily income now:*`;
+👇 *Tap & start earning today:*`;
 
-const defaultBtn = 'Start Daily Cash Now ➔';
+const defaultBtn = 'Start Earning Cash ➔';
 
 async function run() {
   const entries = [
     ['active_broadcast_message', defaultMsg],
     ['active_broadcast_button_text', defaultBtn],
-    ['auto_broadcast_template_key', 'trust_verified_20_40_50'],
+    ['auto_broadcast_template_key', 'short_20_40_50_cash'],
     ['auto_broadcast_message', defaultMsg],
     ['auto_broadcast_button_text', defaultBtn]
   ];
@@ -30,7 +28,7 @@ async function run() {
       [k, v]
     );
   }
-  console.log('✅ Updated DB broadcast settings to trust_verified_20_40_50');
+  console.log('✅ Updated DB broadcast settings to short_20_40_50_cash');
   await pool.end();
 }
 run().catch(console.error);

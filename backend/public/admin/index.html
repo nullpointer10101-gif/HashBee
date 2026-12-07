@@ -279,14 +279,12 @@
           <div class="form-group">
             <label class="form-label">Choose Hype Template</label>
             <select id="broadcastTemplate" class="form-input" onchange="applyTemplate(this.value)">
-              <option value="trust_verified_20_40_50" selected>✅ 🚀 Verified Daily Payouts: Invest $20/$30/$50 ➔ 20%/Day</option>
-              <option value="trust_vip_50_10_daily">👑 💎 VIP Proof Slot: Invest $50 ➔ Get $10.00 Daily</option>
-              <option value="trust_start_5_to_50">✅ 💰 Test Payouts From $5 ➔ Scale Up to $10/Day</option>
-              <option value="trust_instant_withdraw_dopamine">💸 🎉 Instant Cashouts Live: Invest $30 ➔ $6/Day • $50 ➔ $10/Day</option>
-              <option value="trust_passive_20pct_short">⚡️ 🔥 Short Dopamine: 20% Daily On-Chain ROI Every 24H</option>
-              <option value="trust_reinvest_compound">📈 🏆 Smart Earners: Turn $30 Into $6/Day ($180/mo Pace)</option>
-              <option value="trust_audit_zero_fees">🏦 💯 Zero Fees Direct Wallet Payouts ($20 ➔ $4/Day)</option>
-              <option value="promo_50_off_tasks">📣 🔥 50% OFF Promo Tasks + Daily Cash (0.50 GRAM)</option>
+              <option value="short_20_40_50_cash" selected>🔥 💰 Daily Cash: $20 ➔ $4/Day • $30 ➔ $6/Day • $50 ➔ $10/Day</option>
+              <option value="short_vip_50_get_10">👑 🚀 VIP: $50 In ➔ $10.00 Every Day</option>
+              <option value="short_deposit_20_get_4">⚡️ 💸 Turn $20 Into $4.00 Daily</option>
+              <option value="short_instant_cashout_live">💸 🎉 Payouts Sent! Vault Is Live</option>
+              <option value="short_bonus_plus_daily">🎁 🚀 $0.50 Free Gift + 20% Daily Cash</option>
+              <option value="short_5_gram_starter">💎 🔥 Start With Just $5 Today</option>
               <option value="custom">✍️ Custom Message</option>
             </select>
           </div>
@@ -429,29 +427,25 @@
             </button>
           </div>
           <select id="autoBroadcastTemplateSelect" class="form-input" onchange="applyAutoTemplate(this.value)">
-            <option value="trust_verified_20_40_50" selected>✅ 🚀 Verified Daily Payouts: Invest $20/$30/$50 ➔ 20%/Day</option>
-              <option value="trust_vip_50_10_daily">👑 💎 VIP Proof Slot: Invest $50 ➔ Get $10.00 Daily</option>
-              <option value="trust_start_5_to_50">✅ 💰 Test Payouts From $5 ➔ Scale Up to $10/Day</option>
-              <option value="trust_instant_withdraw_dopamine">💸 🎉 Instant Cashouts Live: Invest $30 ➔ $6/Day • $50 ➔ $10/Day</option>
-              <option value="trust_passive_20pct_short">⚡️ 🔥 Short Dopamine: 20% Daily On-Chain ROI Every 24H</option>
-              <option value="trust_reinvest_compound">📈 🏆 Smart Earners: Turn $30 Into $6/Day ($180/mo Pace)</option>
-              <option value="trust_audit_zero_fees">🏦 💯 Zero Fees Direct Wallet Payouts ($20 ➔ $4/Day)</option>
-              <option value="promo_50_off_tasks">📣 🔥 50% OFF Promo Tasks + Daily Cash (0.50 GRAM)</option>
+            <option value="short_20_40_50_cash" selected>🔥 💰 Daily Cash: $20 ➔ $4/Day • $30 ➔ $6/Day • $50 ➔ $10/Day</option>
+              <option value="short_vip_50_get_10">👑 🚀 VIP: $50 In ➔ $10.00 Every Day</option>
+              <option value="short_deposit_20_get_4">⚡️ 💸 Turn $20 Into $4.00 Daily</option>
+              <option value="short_instant_cashout_live">💸 🎉 Payouts Sent! Vault Is Live</option>
+              <option value="short_bonus_plus_daily">🎁 🚀 $0.50 Free Gift + 20% Daily Cash</option>
+              <option value="short_5_gram_starter">💎 🔥 Start With Just $5 Today</option>
               <option value="custom">✍️ Custom Message</option>
           </select>
         </div>
 
         <div class="form-group">
             <label class="form-label">Auto-Broadcast Message Content (Markdown Supported)</label>
-            <textarea id="autoBroadcastMsg" class="form-input font-mono" rows="6" style="resize:vertical;" placeholder="Message to automatically send...">✅ 🚀 *VERIFIED DAILY CASH PAYOUTS LIVE!* 💎
+            <textarea id="autoBroadcastMsg" class="form-input font-mono" rows="6" style="resize:vertical;" placeholder="Message to automatically send...">🔥 *{name}, MAKE DAILY CASH ON AUTOPILOT!* 💰
 
-On-chain transparent returns paid every 24H:
-💵 *Invest $20* ➔ *Get $4.00 Daily*
-🔥 *Invest $30* ➔ *Get $6.00 Daily*
-👑 *Invest $50* ➔ *Get $10.00 Daily*
+💵 *Invest $20* ➔ *Get $4/Day*
+💎 *Invest $30* ➔ *Get $6/Day*
+👑 *Invest $50* ➔ *Get $10/Day*
 
-💯 Instant TON / USD₮ / TRX cashouts • Zero fees
-👇 *Start your verified daily income now:*</textarea>
+👇 *Tap & start earning today:*</textarea>
           </div>
 
           <div class="grid-2-tight">
@@ -1073,98 +1067,64 @@ var API_URL = (localStorage.getItem('hb_api_url') || '').replace(/hashbee[23]\.o
 let token = localStorage.getItem('hb_admin_token') || '';
 
 const HYPE_TEMPLATES = {
-  trust_verified_20_40_50: {
-    msg: `✅ 🚀 *VERIFIED DAILY CASH PAYOUTS LIVE!* 💎
+  short_20_40_50_cash: {
+    msg: `🔥 *{name}, MAKE DAILY CASH ON AUTOPILOT!* 💰
 
-On-chain transparent returns paid every 24H:
-💵 *Invest $20* ➔ *Get $4.00 Daily*
-🔥 *Invest $30* ➔ *Get $6.00 Daily*
-👑 *Invest $50* ➔ *Get $10.00 Daily*
+💵 *Invest $20* ➔ *Get $4/Day*
+💎 *Invest $30* ➔ *Get $6/Day*
+👑 *Invest $50* ➔ *Get $10/Day*
 
-💯 Instant TON / USD₮ / TRX cashouts • Zero fees
-👇 *Start your verified daily income now:*`,
-    btn: 'Start Daily Cash Now ➔'
+👇 *Tap & start earning today:*`,
+    btn: 'Start Earning Cash ➔'
   },
-  trust_vip_50_10_daily: {
-    msg: `👑 💎 *{name}, $50 ➔ $10.00/DAY VIP SLOT!* 🔥
+  short_vip_50_get_10: {
+    msg: `👑 *$50 IN ➔ $10.00 EVERY DAY!* 🚀
 
-Highest-earning verified rig — trusted by top earners:
-💰 *Invest $50 USD₮* ➔ *Get $10.00 Daily*
-⚡️ *Zero Withdrawal Fees* • Direct Wallet Payouts
-🏦 Transparent 24H automated vault settlement
+Fastest daily payout rig is LIVE ⚡️
+✅ Zero withdrawal fees • Instant *TON / USD₮*
 
-👇 *Lock in $10.00/Day VIP returns:*`,
-    btn: 'Activate $10/Day VIP ➔'
+👇 *Lock your $10/day slot:*`,
+    btn: 'Activate $10/Day ➔'
   },
-  trust_start_5_to_50: {
-    msg: `✅ 💰 *TEST INSTANT CASHOUTS FROM JUST $5!* ⚡️
+  short_deposit_20_get_4: {
+    msg: `⚡️ *TURN $20 INTO $4.00 DAILY!* 💸
 
-Start small, verify fast payout, then scale big:
-🪙 *Invest $5* ➔ *$0.60/Day Starter Rig*
-💵 *Invest $20* ➔ *$4.00/Day Daily Cash*
-🔥 *Invest $30* ➔ *$6.00/Day Daily Cash*
+Simple. Verified. Paid every 24H 💎
+Cash out anytime to your wallet 🔥
 
-👇 *Try your first verified daily rig today:*`,
-    btn: 'Verify Payouts From $5 ➔'
+👇 *Launch & start earning now:*`,
+    btn: 'Earn $4/Day Now ➔'
   },
-  trust_instant_withdraw_dopamine: {
-    msg: `💸 🎉 *INSTANT ON-CHAIN WITHDRAWALS LIVE!* 🔥
+  short_instant_cashout_live: {
+    msg: `💸 *PAYOUTS SENT! VAULT IS LIVE!* 🎉
 
-Real TON, USD₮ & TRX settlements processed 24/7:
-🚀 *Invest $30* ➔ *Collect $6.00 Every Day*
-👑 *Invest $50* ➔ *Collect $10.00 Every Day*
-✅ *Withdraw profits daily* with zero hidden fees
+Miners cashing out real *TON & USD₮* 24/7 🔥
+Start from *$5* or earn *$10/Day* 🚀
 
-👇 *Open Wallet & start daily cash flow:*`,
-    btn: 'Earn & Withdraw Daily ➔'
+👇 *Claim your spot now:*`,
+    btn: 'Open Wallet & Earn ➔'
   },
-  trust_passive_20pct_short: {
-    msg: `⚡️ 🔥 *20% DAILY CASH — PAID EVERY 24H!* 💎
+  short_bonus_plus_daily: {
+    msg: `🎁 *{name}, YOUR BONUS IS WAITING!* 🚀
 
-Your crypto works 24/7 while payouts hit your wallet:
-💵 *$20 Deposit* ➔ *$4.00/Day*
-💎 *$30 Deposit* ➔ *$6.00/Day*
-👑 *$50 Deposit* ➔ *$10.00/Day*
+🪙 *+$0.50 Free Gift* ready inside
+💰 Plus *20% Daily Cash* on $20 / $30 / $50!
 
-👇 *Claim your daily earning slot now:*`,
-    btn: 'Launch & Earn 20%/Day ➔'
+👇 *Tap below before it expires:*`,
+    btn: 'Claim & Earn Daily ➔'
   },
-  trust_reinvest_compound: {
-    msg: `📈 🏆 *TURN $30 INTO $6.00 DAILY ($180/MO PACE)!* 🚀
+  short_5_gram_starter: {
+    msg: `💎 *START WITH JUST $5 TODAY!* 🔥
 
-Verified miners stacking daily profits 24/7:
-🔥 *Invest $30* ➔ *$6.00/Day Passive Cash*
-👑 *Invest $50* ➔ *$10.00/Day Passive Cash*
-💯 Fast automated wallet payouts on demand
+Verify instant payouts in 60 seconds ⚡️
+Scale up to *$6/Day* or *$10/Day* anytime 🏆
 
-👇 *Open Market & activate your daily rig:*`,
-    btn: 'Open Market & Earn ➔'
-  },
-  trust_audit_zero_fees: {
-    msg: `🏦 💯 *DIRECT WALLET PAYOUTS • ZERO FEES!* 💎
-
-No hidden locks on profits — withdraw anytime:
-💵 *Invest $20* ➔ *Get $4.00 Every 24H*
-🔥 *Invest $30* ➔ *Get $6.00 Every 24H*
-👑 *Invest $50* ➔ *Get $10.00 Every 24H*
-
-👇 *Start verified daily payouts today:*`,
-    btn: 'Start Earning Daily Cash ➔'
-  },
-  promo_50_off_tasks: {
-    msg: `📣 🔥 *50% OFF PROMOTER TASKS LIVE!* 🚀
-
-Promote your channel, bot, or link for HALF price:
-💎 *500 Operatives* ➔ *0.50 GRAM* (was 1.00)
-⚡️ *1,000 Operatives* ➔ *0.75 GRAM* (was 1.50)
-👑 *5,000 Operatives* ➔ *3.00 GRAM* (was 6.00)
-
-👇 *Launch your 50% OFF campaign inside Tasks:*`,
-    btn: 'Launch 50% OFF Promo Task ➔'
+👇 *Activate your first miner:*`,
+    btn: 'Start With $5 ➔'
   },
   custom: {
     msg: '',
-    btn: 'Start Daily Cash Now ➔'
+    btn: 'Start Earning Cash ➔'
   }
 };
 
@@ -1806,8 +1766,8 @@ async function loadAutoBroadcast() {
     if (msgEl) {
       if (data.message) {
         msgEl.value = data.message;
-      } else if (HYPE_TEMPLATES.trust_verified_20_40_50) {
-        msgEl.value = HYPE_TEMPLATES.trust_verified_20_40_50.msg;
+      } else if (HYPE_TEMPLATES.short_20_40_50_cash) {
+        msgEl.value = HYPE_TEMPLATES.short_20_40_50_cash.msg;
       }
     }
 
