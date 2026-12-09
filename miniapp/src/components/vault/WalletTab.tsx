@@ -1,14 +1,14 @@
 'use client';
 
-import React, { useState } from 'react';
-import { motion } from 'motion/react';
+import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import {
   CRYPTO_ASSETS,
   CryptoSymbol,
   WalletTransaction,
 } from '@/lib/game-data';
 import { CryptoCoinBadge } from './CyberSprites';
-import { ClipboardPaste, CheckCircle2, AlertCircle, Zap, ArrowUpRight } from 'lucide-react';
+import { ClipboardPaste, CheckCircle2, AlertCircle, Zap, ArrowUpRight, ExternalLink } from 'lucide-react';
 import { triggerHaptic } from '@/lib/haptics';
 
 interface WalletTabProps {
@@ -29,6 +29,14 @@ interface WalletTabProps {
 }
 
 const QUICK_AMOUNTS = [5, 10, 25, 50];
+const HASHBEE_PAYOUTS_URL = 'https://t.me/HashBeePayouts';
+const LIVE_PAYOUT_FEED = [
+  { user: '@ale***92', amount: '$18.40', coin: 'USDT', ago: 'just now' },
+  { user: '@ton***41', amount: '$12.50', coin: 'TON', ago: '1m ago' },
+  { user: '@trx***08', amount: '$24.00', coin: 'TRX', ago: '2m ago' },
+  { user: '@vip***77', amount: '$42.00', coin: 'USDT', ago: '3m ago' },
+  { user: '@min***19', amount: '$9.80', coin: 'TON', ago: '4m ago' },
+];
 
 export default function WalletTab({
   mode,
@@ -52,6 +60,25 @@ export default function WalletTab({
   const [recipientAddress, setRecipientAddress] = useState<string>(
     savedWalletAddress || ''
   );
+  const [livePayoutIdx, setLivePayoutIdx] = useState<number>(0);
+
+  useEffect(() => {
+    if (mode !== 'withdraw') return;
+    const timer = setInterval(() => {
+      setLivePayoutIdx((prev) => (prev + 1) % LIVE_PAYOUT_FEED.length);
+    }, 2800);
+    return () => clearInterval(timer);
+  }, [mode]);
+
+  const handleOpenPayouts = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    triggerHaptic('light');
+    if (typeof window !== 'undefined' && window.Telegram?.WebApp?.openTelegramLink) {
+      window.Telegram.WebApp.openTelegramLink(HASHBEE_PAYOUTS_URL);
+    } else {
+      window.open(HASHBEE_PAYOUTS_URL, '_blank', 'noopener,noreferrer');
+    }
+  };
 
   const asset = CRYPTO_ASSETS[selectedCoin];
 
@@ -204,6 +231,58 @@ export default function WalletTab({
           <span>📤 Withdraw</span>
         </button>
       </div>
+
+      {/* 2.5 Animated Live Payouts Proof Ticker above Withdraw Section */}
+      {mode === 'withdraw' && (
+        <motion.a
+          href={HASHBEE_PAYOUTS_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={handleOpenPayouts}
+          whileTap={{ scale: 0.985 }}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="relative block rounded-2xl p-3 bg-gradient-to-r from-[#0d2219] via-[#101c18] to-[#0d191e] border border-[#10b981]/45 hover:border-[#34d399] shadow-[0_4px_18px_rgba(16,185,129,0.14)] overflow-hidden cursor-pointer group"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#10b981]/20 border border-[#10b981]/40 text-[#34d399] text-[10px] font-black uppercase tracking-wider shrink-0">
+                <span className="relative flex h-2 w-2">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#34d399] opacity-80" />
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-[#10b981]" />
+                </span>
+                LIVE PAYOUTS
+              </span>
+
+              <div className="h-5 overflow-hidden flex items-center min-w-0">
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={livePayoutIdx}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -10 }}
+                    transition={{ duration: 0.25 }}
+                    className="text-xs font-bold text-white truncate flex items-center gap-1.5"
+                    style={{ fontFamily: 'var(--font-mono), monospace' }}
+                  >
+                    <span className="text-[#34d399] font-extrabold">
+                      {LIVE_PAYOUT_FEED[livePayoutIdx].amount} {LIVE_PAYOUT_FEED[livePayoutIdx].coin}
+                    </span>
+                    <span className="text-[#94a3b8] text-[11px] font-normal">
+                      paid to {LIVE_PAYOUT_FEED[livePayoutIdx].user} · {LIVE_PAYOUT_FEED[livePayoutIdx].ago}
+                    </span>
+                  </motion.div>
+                </AnimatePresence>
+              </div>
+            </div>
+
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#10b981] text-[#052e1f] font-black text-[10px] uppercase tracking-wide shrink-0 group-hover:brightness-110 transition-all">
+              <span>HashBee</span>
+              <ExternalLink className="w-3 h-3 stroke-[2.5]" />
+            </span>
+          </div>
+        </motion.a>
+      )}
 
       {/* 3. Main Form Card */}
       <div className="rounded-2xl bg-[#13191b] border border-[#1e292d] p-4 space-y-4">
