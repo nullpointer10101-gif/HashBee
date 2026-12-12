@@ -41,7 +41,7 @@ export const translations: Record<string, Record<string, string>> = {
     claim_min: 'CLAIM (MIN 0.01)',
     history: 'HISTORY',
     amount_to_deposit: 'Amount to deposit (GRAM)',
-    min_deposit: 'Minimum deposit: 0.10 GRAM',
+    min_deposit: 'Minimum deposit: 5 GRAM / USD₮ / TRX',
     first_deposit_bonus: '+5% first deposit bonus!',
     profit_calculator: 'PROFIT CALCULATOR',
     daily_profit: 'Daily Profit',

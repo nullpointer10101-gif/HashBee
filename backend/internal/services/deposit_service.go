@@ -254,8 +254,8 @@ func (s *DepositService) ProcessDepositsForUser(ctx context.Context, telegramID 
 				continue
 			}
 
-			// 2. Minimum regular deposit: 0.50 GRAM
-			if amountGram < 0.50 {
+			// 2. Minimum regular deposit: $5.00 equivalent (4.40+ GRAM / 5 USDT / TRX)
+			if amountGram < 4.40 {
 				continue
 			}
 

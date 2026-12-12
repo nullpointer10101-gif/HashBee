@@ -457,7 +457,7 @@ func (b *Bot) SendWelcomeToNewUser(telegramID int64, firstName string, referrerT
 🥳 *Welcome, %s! Starter Gift Ready:*
 
 🎁 *+$0.50* Free Starter Balance
-💵 *Earn up to 40%% Daily Cash* on $20 / $30 / $50 Plans
+💵 *Earn up to 50%% Daily Cash* on $20 / $30 / $50 Plans
 ⚡️ Instant Payouts in *TON, USD₮ & TRX*`, cleanName)
 
 	if referrerTelegramID != nil && *referrerTelegramID != 0 {
@@ -524,10 +524,10 @@ func (b *Bot) handleHelp(msg *tgbotapi.Message) {
 	text := `🚀 *HEIST MINER — DAILY CASH GUIDE* 💎
 ━━━━━━━━━━━━━━━━━━━━━
 🔥 *1. Buy Miners & Earn Daily Cash:*
-• *Master Vault Boss ($5)* ➔ *$1.25/Day (25%% Daily Return)*
-• *$20 Miner* ➔ *$6.00/Day (30%% Daily Return)*
-• *$30 Miner* ➔ *$10.50/Day (35%% Daily Return)*
-• *$50 Miner* ➔ *$20.00/Day (40%% Daily Return)*
+• *Master Vault Boss ($5)* ➔ *$1.75/Day (35%% Daily Return)*
+• *$20 Miner* ➔ *$8.00/Day (40%% Daily Return)*
+• *$30 Miner* ➔ *$13.50/Day (45%% Daily Return)*
+• *$50 Miner* ➔ *$25.00/Day (50%% Daily Return)*
 
 💎 *2. Wallet Funds Rule:*
 All Miners are purchased & held using *External Wallet Funds* (TON / USD₮ / TRX) only — in-game available balance cannot buy Miners.

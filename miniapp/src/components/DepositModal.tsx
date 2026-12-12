@@ -16,7 +16,7 @@ export const DepositModal: React.FC<DepositModalProps> = ({
   onClose,
   onSuccess,
   initialStep = 'calculate',
-  initialAmount = '1',
+  initialAmount = '5',
 }) => {
   const { user, refreshUser } = useAuth()
   const [step, setStep] = useState<'calculate' | 'pay'>(initialStep)
@@ -50,7 +50,7 @@ export const DepositModal: React.FC<DepositModalProps> = ({
     setTimeout(() => setCopiedAddr(false), 2500)
   }
 
-  const minTonDeposit = 0.5
+  const minTonDeposit = 5
   const numDeposit = Math.max(minTonDeposit, parseFloat(depositAmount) || minTonDeposit)
   const totalGhsPower = numDeposit * 520
   const modalEarningsPerDay = totalGhsPower * 0.0005
@@ -120,7 +120,7 @@ export const DepositModal: React.FC<DepositModalProps> = ({
               <div className="mine-input p-3 flex items-center justify-between">
                 <input
                   type="number"
-                  min="0.5"
+                  min="5"
                   step="0.5"
                   value={depositAmount}
                   onChange={(e) => setDepositAmount(e.target.value)}
@@ -131,7 +131,7 @@ export const DepositModal: React.FC<DepositModalProps> = ({
                 </span>
               </div>
               <div className="text-[9px] text-slate-400 font-medium mt-1">
-                Minimum deposit: 0.50 TON
+                Minimum deposit: 5.00 TON
               </div>
             </div>
 

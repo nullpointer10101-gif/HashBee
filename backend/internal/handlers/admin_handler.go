@@ -1341,9 +1341,9 @@ var RotatingBroadcastTemplates = []AutoBroadcastTemplate{
 		Key: "short_20_40_50_cash",
 		Message: `🔥 *{name}, MAKE DAILY CASH ON AUTOPILOT!* 💰
 
-💵 *Invest $20* ➔ *Get $6/Day*
-💎 *Invest $30* ➔ *Get $10.50/Day*
-👑 *Invest $50* ➔ *Get $20/Day*
+💵 *Invest $20* ➔ *Get $8/Day*
+💎 *Invest $30* ➔ *Get $13.50/Day*
+👑 *Invest $50* ➔ *Get $25/Day*
 
 👇 *Tap & start earning today:*`,
 		ButtonText: "Start Earning Cash ➔",
@@ -1351,24 +1351,24 @@ var RotatingBroadcastTemplates = []AutoBroadcastTemplate{
 	},
 	{
 		Key: "short_vip_50_get_10",
-		Message: `👑 *$50 IN ➔ $20.00 EVERY DAY!* 🚀
+		Message: `👑 *$50 IN ➔ $25.00 EVERY DAY!* 🚀
 
 Fastest daily payout rig is LIVE ⚡️
-✅ *40% Daily Return* • Instant *TON / USD₮*
+✅ *50% Daily Return* • Instant *TON / USD₮*
 
-👇 *Lock your $20/day slot:*`,
-		ButtonText: "Activate $20/Day ➔",
+👇 *Lock your $25/day slot:*`,
+		ButtonText: "Activate $25/Day ➔",
 		ButtonURL:  "https://miniapp-five-topaz.vercel.app",
 	},
 	{
 		Key: "short_deposit_20_get_4",
-		Message: `⚡️ *TURN $20 INTO $6.00 DAILY!* 💸
+		Message: `⚡️ *TURN $20 INTO $8.00 DAILY!* 💸
 
 Simple. Verified. Paid every 24H 💎
 Cash out anytime to your wallet 🔥
 
 👇 *Launch & start earning now:*`,
-		ButtonText: "Earn $6/Day Now ➔",
+		ButtonText: "Earn $8/Day Now ➔",
 		ButtonURL:  "https://miniapp-five-topaz.vercel.app",
 	},
 	{
@@ -1376,7 +1376,7 @@ Cash out anytime to your wallet 🔥
 		Message: `💸 *PAYOUTS SENT! VAULT IS LIVE!* 🎉
 
 Miners cashing out real *TON & USD₮* 24/7 🔥
-Start from *$5* or earn *$20/Day* 🚀
+Start from *$5* or earn *$25/Day* 🚀
 
 👇 *Claim your spot now:*`,
 		ButtonText: "Open Wallet & Earn ➔",
@@ -1387,7 +1387,7 @@ Start from *$5* or earn *$20/Day* 🚀
 		Message: `🎁 *{name}, YOUR BONUS IS WAITING!* 🚀
 
 🪙 *+$0.50 Free Gift* ready inside
-💰 Plus *Up to 40% Daily Cash* on $20 / $30 / $50!
+💰 Plus *Up to 50% Daily Cash* on $20 / $30 / $50!
 
 👇 *Tap below before it expires:*`,
 		ButtonText: "Claim & Earn Daily ➔",
@@ -1395,10 +1395,10 @@ Start from *$5* or earn *$20/Day* 🚀
 	},
 	{
 		Key: "short_5_gram_starter",
-		Message: `💎 *START WITH JUST $5 ($1.25/DAY)!* 🔥
+		Message: `💎 *START WITH JUST $5 ($1.75/DAY)!* 🔥
 
 Verify instant payouts in 60 seconds ⚡️
-Scale up to *$10.50/Day* or *$20/Day* anytime 🏆
+Scale up to *$13.50/Day* or *$25/Day* anytime 🏆
 
 👇 *Activate your first miner:*`,
 		ButtonText: "Start With $5 ➔",

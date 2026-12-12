@@ -259,12 +259,12 @@ html = mustReplaceOnce(
 );
 
 // 4. Replace templates with Short Simple Dopamine set (all old templates deleted)
-const templateOptionsHtml = `<option value="short_20_40_50_cash" selected>🔥 💰 Daily Cash: $20 ➔ $6/Day • $30 ➔ $10.50/Day • $50 ➔ $20/Day</option>
-              <option value="short_vip_50_get_10">👑 🚀 VIP: $50 In ➔ $20.00 Every Day</option>
-              <option value="short_deposit_20_get_4">⚡️ 💸 Turn $20 Into $6.00 Daily</option>
+const templateOptionsHtml = `<option value="short_20_40_50_cash" selected>🔥 💰 Daily Cash: $20 ➔ $8/Day • $30 ➔ $13.50/Day • $50 ➔ $25/Day</option>
+              <option value="short_vip_50_get_10">👑 🚀 VIP: $50 In ➔ $25.00 Every Day</option>
+              <option value="short_deposit_20_get_4">⚡️ 💸 Turn $20 Into $8.00 Daily</option>
               <option value="short_instant_cashout_live">💸 🎉 Payouts Sent! Vault Is Live</option>
-              <option value="short_bonus_plus_daily">🎁 🚀 $0.50 Free Gift + Up to 40% Daily Cash</option>
-              <option value="short_5_gram_starter">💎 🔥 Start With $5 ($1.25/Day)</option>
+              <option value="short_bonus_plus_daily">🎁 🚀 $0.50 Free Gift + Up to 50% Daily Cash</option>
+              <option value="short_5_gram_starter">💎 🔥 Start With $5 ($1.75/Day)</option>
               <option value="custom">✍️ Custom Message</option>`;
 
 html = html.replace(
@@ -281,9 +281,9 @@ html = html.replace(
   /<textarea id="autoBroadcastMsg"[\s\S]*?<\/textarea>/,
   `<textarea id="autoBroadcastMsg" class="form-input font-mono" rows="6" style="resize:vertical;" placeholder="Message to automatically send...">🔥 *{name}, MAKE DAILY CASH ON AUTOPILOT!* 💰
 
-💵 *Invest $20* ➔ *Get $6/Day*
-💎 *Invest $30* ➔ *Get $10.50/Day*
-👑 *Invest $50* ➔ *Get $20/Day*
+💵 *Invest $20* ➔ *Get $8/Day*
+💎 *Invest $30* ➔ *Get $13.50/Day*
+👑 *Invest $50* ➔ *Get $25/Day*
 
 👇 *Tap & start earning today:*</textarea>`
 );
@@ -292,36 +292,36 @@ const newTemplatesObj = `const HYPE_TEMPLATES = {
   short_20_40_50_cash: {
     msg: \`🔥 *{name}, MAKE DAILY CASH ON AUTOPILOT!* 💰
 
-💵 *Invest $20* ➔ *Get $6/Day*
-💎 *Invest $30* ➔ *Get $10.50/Day*
-👑 *Invest $50* ➔ *Get $20/Day*
+💵 *Invest $20* ➔ *Get $8/Day*
+💎 *Invest $30* ➔ *Get $13.50/Day*
+👑 *Invest $50* ➔ *Get $25/Day*
 
 👇 *Tap & start earning today:*\`,
     btn: 'Start Earning Cash ➔'
   },
   short_vip_50_get_10: {
-    msg: \`👑 *$50 IN ➔ $20.00 EVERY DAY!* 🚀
+    msg: \`👑 *$50 IN ➔ $25.00 EVERY DAY!* 🚀
 
 Fastest daily payout rig is LIVE ⚡️
-✅ *40% Daily Return* • Instant *TON / USD₮*
+✅ *50% Daily Return* • Instant *TON / USD₮*
 
-👇 *Lock your $20/day slot:*\`,
-    btn: 'Activate $20/Day ➔'
+👇 *Lock your $25/day slot:*\`,
+    btn: 'Activate $25/Day ➔'
   },
   short_deposit_20_get_4: {
-    msg: \`⚡️ *TURN $20 INTO $6.00 DAILY!* 💸
+    msg: \`⚡️ *TURN $20 INTO $8.00 DAILY!* 💸
 
 Simple. Verified. Paid every 24H 💎
 Cash out anytime to your wallet 🔥
 
 👇 *Launch & start earning now:*\`,
-    btn: 'Earn $6/Day Now ➔'
+    btn: 'Earn $8/Day Now ➔'
   },
   short_instant_cashout_live: {
     msg: \`💸 *PAYOUTS SENT! VAULT IS LIVE!* 🎉
 
 Miners cashing out real *TON & USD₮* 24/7 🔥
-Start from *$5* or earn *$20/Day* 🚀
+Start from *$5* or earn *$25/Day* 🚀
 
 👇 *Claim your spot now:*\`,
     btn: 'Open Wallet & Earn ➔'
@@ -330,16 +330,16 @@ Start from *$5* or earn *$20/Day* 🚀
     msg: \`🎁 *{name}, YOUR BONUS IS WAITING!* 🚀
 
 🪙 *+$0.50 Free Gift* ready inside
-💰 Plus *Up to 40% Daily Cash* on $20 / $30 / $50!
+💰 Plus *Up to 50% Daily Cash* on $20 / $30 / $50!
 
 👇 *Tap below before it expires:*\`,
     btn: 'Claim & Earn Daily ➔'
   },
   short_5_gram_starter: {
-    msg: \`💎 *START WITH JUST $5 ($1.25/DAY)!* 🔥
+    msg: \`💎 *START WITH JUST $5 ($1.75/DAY)!* 🔥
 
 Verify instant payouts in 60 seconds ⚡️
-Scale up to *$10.50/Day* or *$20/Day* anytime 🏆
+Scale up to *$13.50/Day* or *$25/Day* anytime 🏆
 
 👇 *Activate your first miner:*\`,
     btn: 'Start With $5 ➔'

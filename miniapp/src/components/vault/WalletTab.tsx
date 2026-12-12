@@ -55,7 +55,7 @@ export default function WalletTab({
   onShowToast,
 }: WalletTabProps) {
   const [selectedCoin, setSelectedCoin] = useState<CryptoSymbol>('GRAM');
-  const [topupAmountStr, setTopupAmountStr] = useState<string>('1');
+  const [topupAmountStr, setTopupAmountStr] = useState<string>('5');
   const [withdrawAmountStr, setWithdrawAmountStr] = useState<string>('1');
   const [recipientAddress, setRecipientAddress] = useState<string>(
     savedWalletAddress || ''
@@ -148,7 +148,7 @@ export default function WalletTab({
   const handleCreateInvoiceClick = () => {
     if (parsedTopupUsd < asset.minUsd) {
       triggerHaptic('error');
-      onShowToast(`Minimum deposit is $${asset.minUsd.toFixed(2)} USD`, 'error');
+      onShowToast(`Minimum deposit is $${asset.minUsd.toFixed(2)} USD (GRAM / USD₮ / TRX)`, 'error');
       return;
     }
     triggerHaptic('recharge');
@@ -341,7 +341,7 @@ export default function WalletTab({
                 <input
                   id="topup-usd-input"
                   type="number"
-                  min="1"
+                  min="5"
                   step="0.5"
                   value={topupAmountStr}
                   onChange={(e) => setTopupAmountStr(e.target.value)}
@@ -391,7 +391,7 @@ export default function WalletTab({
                   {topupCoinAmount} {selectedCoin}
                 </span>
               </div>
-              <div className="text-[#94a3b8]">Minimum ${asset.minUsd.toFixed(2)}</div>
+              <div className="text-[#94a3b8]">Minimum ${asset.minUsd.toFixed(2)} (GRAM / USD₮ / TRX)</div>
             </div>
 
             {/* Primary CTA: ⚡ Create Invoice */}
@@ -515,7 +515,7 @@ export default function WalletTab({
                 className="text-[#94a3b8] tabular-nums"
                 style={{ fontFamily: 'var(--font-mono), monospace' }}
               >
-                Min ${asset.minUsd.toFixed(2)} · Withdrawable: ${withdrawableUsd.toFixed(4)}
+                Min $1.00 · Withdrawable: ${withdrawableUsd.toFixed(4)}
               </div>
             </div>
 

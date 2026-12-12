@@ -6,9 +6,9 @@ const pool = new Pool({
 
 const defaultMsg = `🔥 *{name}, MAKE DAILY CASH ON AUTOPILOT!* 💰
 
-💵 *Invest $20* ➔ *Get $6/Day*
-💎 *Invest $30* ➔ *Get $10.50/Day*
-👑 *Invest $50* ➔ *Get $20/Day*
+💵 *Invest $20* ➔ *Get $8/Day*
+💎 *Invest $30* ➔ *Get $13.50/Day*
+👑 *Invest $50* ➔ *Get $25/Day*
 
 👇 *Tap & start earning today:*`;
 
@@ -31,13 +31,13 @@ async function run() {
   // Also upgrade existing user_crew daily_gold_rate rows in DB to match boosted returns
   await pool.query(`
     UPDATE user_crew SET daily_gold_rate = CASE crew_type
-      WHEN 'overlord_50' THEN 2000000
-      WHEN 'commander_30' THEN 1050000
-      WHEN 'infiltrator_20' THEN 600000
-      WHEN 'master_vault_boss' THEN 125000
-      WHEN 'cyber_infiltrator' THEN 50000
-      WHEN 'drill_specialist' THEN 18000
-      WHEN 'lockpick_rookie' THEN 8000
+      WHEN 'overlord_50' THEN 2500000
+      WHEN 'commander_30' THEN 1350000
+      WHEN 'infiltrator_20' THEN 800000
+      WHEN 'master_vault_boss' THEN 175000
+      WHEN 'cyber_infiltrator' THEN 75000
+      WHEN 'drill_specialist' THEN 25000
+      WHEN 'lockpick_rookie' THEN 10000
       ELSE daily_gold_rate
     END, updated_at = NOW();
   `);
