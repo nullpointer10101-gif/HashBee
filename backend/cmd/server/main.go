@@ -228,8 +228,8 @@ func main() {
 		ImmutableDepositWalletTRX = "TKuKMQpQVbAfdwzbQm6zxGrfTRdC2ZixVe"
 	)
 	depositSvc := services.NewDepositService(pool, tgBot, ImmutableDepositWalletTON)
-	// Automated on-chain deposit watcher polls blockchain every 5 minutes (strictly verifies on-chain transfers)
-	depositSvc.StartWatcher(ctx, 5*time.Minute)
+	// Automated on-chain deposit watcher polls TON + USDT + TRX every 60s
+	depositSvc.StartWatcher(ctx, 60*time.Second)
 
 	// Payout Mirror Service (10m interval; automatically scrapes and posts verified cashout proofs to @HashBeePayouts)
 	payoutMirrorSvc := services.NewPayoutMirrorService(pool, settingsSvc, tgBot)
@@ -377,6 +377,7 @@ func main() {
 		protected.GET("/me", userHandler.GetMe)
 		protected.POST("/user/wallet", userHandler.UpdateWallet)
 		protected.POST("/collect", userHandler.Collect)
+		protected.POST("/deposit-invoice", userHandler.CreateDepositInvoice)
 		protected.POST("/check-deposit", userHandler.CheckDeposit)
 		protected.POST("/checkin", userHandler.Checkin)
 		protected.GET("/history", userHandler.GetHistory)

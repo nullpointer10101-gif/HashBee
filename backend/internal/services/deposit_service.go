@@ -7,13 +7,24 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"math"
+	"math/big"
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+const (
+	immutableTronWallet    = "TKuKMQpQVbAfdwzbQm6zxGrfTRdC2ZixVe"
+	immutableTronWalletHex = "416cf4e53cc841b7f139573e06c612f9fc3bf8b16c"
+	tonUSDTMasterRaw       = "0:b113a994b5024a16719f69139328eb759596c38a25f59028b146fecdc3621dfe"
+	gramPerUSD             = 0.892857143
+	trxPerUSD              = 6.4516129
 )
 
 // BotNotifier interface for sending notifications
@@ -28,7 +39,11 @@ type DepositService struct {
 	bot       BotNotifier
 	wallet    string
 	rawWallet string
+	tron      string
+	tronHex   string
 	client    *http.Client
+	scanMu    sync.Mutex
+	tablesMu  sync.Once
 }
 
 func NewDepositService(db *pgxpool.Pool, bot BotNotifier, wallet string) *DepositService {
@@ -37,8 +52,69 @@ func NewDepositService(db *pgxpool.Pool, bot BotNotifier, wallet string) *Deposi
 		bot:       bot,
 		wallet:    wallet,
 		rawWallet: "0:c0a8d40eeb9234eae253e28c677d03c0428137aa7318612797b5ab7f7c5f898a",
-		client:    &http.Client{Timeout: 10 * time.Second},
+		tron:      immutableTronWallet,
+		tronHex:   immutableTronWalletHex,
+		client:    &http.Client{Timeout: 12 * time.Second},
 	}
+}
+
+func (s *DepositService) ensureTables(ctx context.Context) {
+	if s.db == nil {
+		return
+	}
+	s.tablesMu.Do(func() {
+		_, err := s.db.Exec(ctx, `
+			CREATE TABLE IF NOT EXISTS deposit_invoices (
+				id UUID PRIMARY KEY,
+				user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+				telegram_id BIGINT NOT NULL,
+				coin TEXT NOT NULL,
+				expected_usd NUMERIC(18,4) NOT NULL DEFAULT 0,
+				expected_coin NUMERIC(18,6) NOT NULL DEFAULT 0,
+				memo TEXT NOT NULL DEFAULT '',
+				sender_address TEXT NOT NULL DEFAULT '',
+				tx_hash TEXT NOT NULL DEFAULT '',
+				status TEXT NOT NULL DEFAULT 'pending',
+				credited_tx_id TEXT NOT NULL DEFAULT '',
+				created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+				credited_at TIMESTAMPTZ
+			);
+			CREATE INDEX IF NOT EXISTS idx_deposit_invoices_user_status ON deposit_invoices(user_id, status, created_at DESC);
+			CREATE INDEX IF NOT EXISTS idx_deposit_invoices_status_time ON deposit_invoices(status, created_at DESC);
+
+			CREATE TABLE IF NOT EXISTS user_deposit_senders (
+				address_norm TEXT PRIMARY KEY,
+				user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+				telegram_id BIGINT NOT NULL,
+				network TEXT NOT NULL DEFAULT 'TON',
+				created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+			);
+			CREATE INDEX IF NOT EXISTS idx_user_deposit_senders_tg ON user_deposit_senders(telegram_id);
+		`)
+		if err != nil {
+			log.Printf("⚠️ [DepositService] ensureTables warning: %v", err)
+		}
+	})
+}
+
+// CreateDepositInvoice stores a pending deposit invoice so incoming transfers match automatically
+func (s *DepositService) CreateDepositInvoice(ctx context.Context, userID uuid.UUID, telegramID int64, coin string, expectedUSD, expectedCoin float64) (string, string, error) {
+	s.ensureTables(ctx)
+	invID := uuid.New()
+	memo := fmt.Sprintf("HB_%d", telegramID)
+	coinUpper := strings.ToUpper(strings.TrimSpace(coin))
+	if coinUpper == "" {
+		coinUpper = "GRAM"
+	}
+
+	_, err := s.db.Exec(ctx, `
+		INSERT INTO deposit_invoices (id, user_id, telegram_id, coin, expected_usd, expected_coin, memo, status, created_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, 'pending', NOW())
+	`, invID, userID, telegramID, coinUpper, expectedUSD, expectedCoin, memo)
+	if err != nil {
+		return "", memo, fmt.Errorf("failed to store invoice: %w", err)
+	}
+	return invID.String(), memo, nil
 }
 
 // TonAPI Event response types
@@ -61,21 +137,79 @@ type tonAction struct {
 type tonTransferData struct {
 	Sender    tonAccount `json:"sender"`
 	Recipient tonAccount `json:"recipient"`
-	Amount    int64      `json:"amount"` // in nanotons (1e9 = 1 GRAM)
+	Amount    int64      `json:"amount"` // in nanotons (1e9 = 1 TON/GRAM)
 	Comment   string     `json:"comment"`
 }
 
+type tonJettonMeta struct {
+	Address  string `json:"address"`
+	Symbol   string `json:"symbol"`
+	Decimals int    `json:"decimals"`
+}
+
 type jettonTransferData struct {
-	Sender           tonAccount  `json:"sender"`
-	Recipient        *tonAccount `json:"recipient,omitempty"`
-	SendersWallet    string      `json:"senders_wallet"`
-	RecipientsWallet string      `json:"recipients_wallet"`
-	Amount           string      `json:"amount"` // in nano units
-	Comment          string      `json:"comment"`
+	Sender           tonAccount     `json:"sender"`
+	Recipient        *tonAccount    `json:"recipient,omitempty"`
+	SendersWallet    string         `json:"senders_wallet"`
+	RecipientsWallet string         `json:"recipients_wallet"`
+	Amount           string         `json:"amount"` // raw integer string
+	Comment          string         `json:"comment"`
+	Jetton           *tonJettonMeta `json:"jetton,omitempty"`
 }
 
 type tonAccount struct {
 	Address string `json:"address"`
+}
+
+// TronGrid native TRX & TRC20 response types
+type tronTxResponse struct {
+	Data []tronNativeTx `json:"data"`
+}
+
+type tronNativeTx struct {
+	TxID           string `json:"txID"`
+	BlockTimestamp int64  `json:"block_timestamp"`
+	Ret            []struct {
+		ContractRet string `json:"contractRet"`
+	} `json:"ret"`
+	RawData struct {
+		Contract []struct {
+			Type      string `json:"type"`
+			Parameter struct {
+				Value struct {
+					Amount       int64  `json:"amount"`
+					OwnerAddress string `json:"owner_address"`
+					ToAddress    string `json:"to_address"`
+				} `json:"value"`
+			} `json:"parameter"`
+		} `json:"contract"`
+	} `json:"raw_data"`
+}
+
+type tronTRC20Response struct {
+	Data []struct {
+		TransactionID  string `json:"transaction_id"`
+		BlockTimestamp int64  `json:"block_timestamp"`
+		From           string `json:"from"`
+		To             string `json:"to"`
+		Value          string `json:"value"`
+		TokenInfo      struct {
+			Symbol   string `json:"symbol"`
+			Decimals int    `json:"decimals"`
+		} `json:"token_info"`
+	} `json:"data"`
+}
+
+type incomingTransfer struct {
+	EventID    string
+	Timestamp  time.Time
+	Network    string  // "TON" or "TRON"
+	Coin       string  // "GRAM", "USDT", "TRX"
+	CoinAmount float64 // token amount in native units
+	USDValue   float64 // USD value at app exchange rate
+	SenderNorm string  // normalized 0:... (TON) or 41... hex (TRON)
+	Comment    string
+	RawAmount  float64 // amount in TON-equivalent for legacy memo plans
 }
 
 // normalizeTonAddress converts any Ton address (base64 bounceable/non-bounceable or raw) to lowercase hex 0:...
@@ -103,333 +237,243 @@ func normalizeTonAddress(addr string) string {
 	return strings.ToLower(addr)
 }
 
-// ProcessDeposits scans TonAPI and credits uncredited transfers
-func (s *DepositService) ProcessDeposits(ctx context.Context) (int, error) {
-	return s.ProcessDepositsForUser(ctx, 0, "")
+const b58Alphabet = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+
+// normalizeTronAddress converts T... base58check or 41... hex to lowercase 42-char 41... hex
+func normalizeTronAddress(addr string) string {
+	addr = strings.TrimSpace(addr)
+	if addr == "" {
+		return ""
+	}
+	lower := strings.ToLower(addr)
+	if strings.HasPrefix(lower, "41") && len(lower) == 42 {
+		return lower
+	}
+	if !strings.HasPrefix(addr, "T") || len(addr) != 34 {
+		return lower
+	}
+
+	val := big.NewInt(0)
+	base := big.NewInt(58)
+	for _, ch := range addr {
+		idx := strings.IndexRune(b58Alphabet, ch)
+		if idx < 0 {
+			return lower
+		}
+		val.Mul(val, base)
+		val.Add(val, big.NewInt(int64(idx)))
+	}
+	hexStr := fmt.Sprintf("%x", val)
+	for len(hexStr) < 50 {
+		hexStr = "0" + hexStr
+	}
+	if len(hexStr) >= 42 {
+		return strings.ToLower(hexStr[:42])
+	}
+	return lower
 }
 
-// ProcessDepositsForUser scans TonAPI and credits transfers, optionally matching a specific user by sender address if comment was omitted
+func isHexTxHash(s string) bool {
+	s = strings.TrimSpace(strings.TrimPrefix(strings.ToLower(s), "0x"))
+	if len(s) != 64 {
+		return false
+	}
+	for _, ch := range s {
+		if !((ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'f')) {
+			return false
+		}
+	}
+	return true
+}
+
+// ProcessDeposits scans TON + TRON and credits uncredited transfers
+func (s *DepositService) ProcessDeposits(ctx context.Context) (int, error) {
+	return s.ProcessDepositsWithTx(ctx, 0, "", "")
+}
+
+// ProcessDepositsForUser scans TON + TRON and credits transfers matching a user/sender
 func (s *DepositService) ProcessDepositsForUser(ctx context.Context, telegramID int64, senderAddress string) (int, error) {
-	url := fmt.Sprintf("https://tonapi.io/v2/accounts/%s/events?limit=50", s.wallet)
-	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
-	if err != nil {
-		return 0, err
+	return s.ProcessDepositsWithTx(ctx, telegramID, senderAddress, "")
+}
+
+// ProcessDepositsWithTx scans TON + TRON and resolves transfers via memo, saved wallet, txHash, or pending invoices
+func (s *DepositService) ProcessDepositsWithTx(ctx context.Context, telegramID int64, senderAddress, txHash string) (int, error) {
+	s.scanMu.Lock()
+	defer s.scanMu.Unlock()
+
+	s.ensureTables(ctx)
+
+	trimmedSender := strings.TrimSpace(senderAddress)
+	trimmedTx := strings.TrimSpace(strings.TrimPrefix(strings.ToLower(txHash), "0x"))
+	if trimmedTx == "" && isHexTxHash(trimmedSender) {
+		trimmedTx = strings.TrimPrefix(strings.ToLower(trimmedSender), "0x")
+		trimmedSender = ""
 	}
 
-	resp, err := s.client.Do(req)
-	if err != nil {
-		return 0, fmt.Errorf("tonapi request failed: %w", err)
-	}
-	defer resp.Body.Close()
+	var allTransfers []incomingTransfer
 
-	if resp.StatusCode != http.StatusOK {
-		return 0, fmt.Errorf("tonapi returned status %d", resp.StatusCode)
+	if tonList, err := s.fetchTonTransfers(ctx); err == nil {
+		allTransfers = append(allTransfers, tonList...)
+	} else {
+		log.Printf("⚠️ [DepositService] TonAPI scan warning: %v", err)
 	}
 
-	var data tonEventResponse
-	if err := json.NewDecoder(resp.Body).Decode(&data); err != nil {
-		return 0, fmt.Errorf("failed to decode tonapi response: %w", err)
+	if tronList, err := s.fetchTronTransfers(ctx); err == nil {
+		allTransfers = append(allTransfers, tronList...)
+	} else {
+		log.Printf("⚠️ [DepositService] TronGrid scan warning: %v", err)
 	}
 
 	creditedCount := 0
 
-	for _, ev := range data.Events {
-		eventId := ev.EventID
-		if eventId == "" {
+	for _, tr := range allTransfers {
+		// 1. Check Campaign payment (CMP)
+		upperComment := strings.ToUpper(strings.TrimSpace(tr.Comment))
+		if tr.Network == "TON" && strings.Contains(upperComment, "CMP") {
+			if tr.RawAmount >= 0.05 {
+				var campID uuid.UUID
+				var campOwnerID uuid.UUID
+				var campType, campTarget, campTitle string
+				var campRewardBP float64
+				err := s.db.QueryRow(ctx,
+					"SELECT id, owner_user_id, type, target, title, reward_bp FROM campaigns WHERE (UPPER(TRIM(payment_memo)) = UPPER(TRIM($1)) OR UPPER(TRIM($1)) LIKE '%' || UPPER(TRIM(payment_memo)) || '%') AND status = 'waiting_for_payment' LIMIT 1",
+					tr.Comment).Scan(&campID, &campOwnerID, &campType, &campTarget, &campTitle, &campRewardBP)
+				if err == nil && campID != uuid.Nil {
+					tx, err := s.db.Begin(ctx)
+					if err == nil {
+						_, _ = tx.Exec(ctx, "UPDATE campaigns SET status = 'active', updated_at = NOW() WHERE id = $1", campID)
+						icon := "link"
+						if campType == "channel" || campType == "group" {
+							icon = "users"
+						} else if campType == "bot" {
+							icon = "bot"
+						}
+						_, _ = tx.Exec(ctx,
+							"INSERT INTO missions (id, type, target, title, description, reward_bp, campaign_id, sort_order, status, is_official, icon_url, created_at, updated_at) VALUES ($1, $2, $3, $4, '+0.1 GHS', $5, $6, 30, 'active', false, $7, NOW(), NOW())",
+							uuid.New(), campType, campTarget, campTitle, campRewardBP, campID, icon)
+
+						idemp := fmt.Sprintf("campaign_dep_%s", tr.EventID)
+						_, _ = tx.Exec(ctx,
+							"INSERT INTO transactions (id, user_id, type, amount, currency, idempotency_key, description, created_at) VALUES ($1, $2, 'campaign_payment', $3, 'GRAM', $4, $5, NOW()) ON CONFLICT DO NOTHING",
+							uuid.New(), campOwnerID, tr.RawAmount, campID, idemp, fmt.Sprintf("Promote campaign: %s", campTitle))
+
+						if err := tx.Commit(ctx); err == nil {
+							log.Printf("📢 [DepositService] Activated campaign %s (%s) via deposit tx %s!", campID, campTitle, tr.EventID)
+							creditedCount++
+							if s.bot != nil {
+								s.bot.SendCampaignDepositNotification(campOwnerID, campTitle, tr.RawAmount)
+							}
+							continue
+						}
+					}
+				}
+			}
 			continue
 		}
 
-		for _, action := range ev.Actions {
-			var amountGram float64
-			var recipientAddr string
-			var comment string
+		// 1.1 Check Viral Bounty Fee (VIRAL)
+		if tr.Network == "TON" && strings.Contains(upperComment, "VIRAL") {
+			if tr.RawAmount >= 1.0 {
+				var bountyID uuid.UUID
+				var bountyUserID uuid.UUID
+				var bountyWallet string
+				var bountyPayout float64
+				err := s.db.QueryRow(ctx,
+					"SELECT id, user_id, wallet_address, payout_gram FROM viral_bounties WHERE (UPPER(TRIM(payment_memo)) = UPPER(TRIM($1)) OR UPPER(TRIM($1)) LIKE '%' || UPPER(TRIM(payment_memo)) || '%') AND fee_paid = false LIMIT 1",
+					tr.Comment).Scan(&bountyID, &bountyUserID, &bountyWallet, &bountyPayout)
+				if err == nil && bountyID != uuid.Nil {
+					tx, err := s.db.Begin(ctx)
+					if err == nil {
+						_, _ = tx.Exec(ctx, "UPDATE viral_bounties SET fee_paid = true, status = 'paid', updated_at = NOW() WHERE id = $1", bountyID)
 
-			var senderAddr string
-			if action.Type == "TonTransfer" && action.TonTransfer != nil {
-				transfer := action.TonTransfer
-				amountGram = float64(transfer.Amount) / 1e9
-				recipientAddr = strings.ToLower(transfer.Recipient.Address)
-				senderAddr = strings.ToLower(transfer.Sender.Address)
-				comment = strings.TrimSpace(transfer.Comment)
-			} else if action.Type == "JettonTransfer" && action.JettonTransfer != nil {
-				jt := action.JettonTransfer
-				amt, _ := strconv.ParseFloat(jt.Amount, 64)
-				amountGram = amt / 1e9
-				if jt.Recipient != nil {
-					recipientAddr = strings.ToLower(jt.Recipient.Address)
-				} else {
-					recipientAddr = strings.ToLower(jt.RecipientsWallet)
-				}
-				senderAddr = strings.ToLower(jt.Sender.Address)
-				comment = strings.TrimSpace(jt.Comment)
-			} else {
-				continue
-			}
+						wID := uuid.New()
+						_, _ = tx.Exec(ctx,
+							`INSERT INTO withdrawals (id, user_id, address, network, amount, honey_amount, fee, status, created_at, updated_at)
+							 VALUES ($1, $2, $3, 'GRAM', $4, $4, 0, 'pending', NOW(), NOW())`,
+							wID, bountyUserID, bountyWallet, bountyPayout)
 
-			// Check recipient matches our wallet
-			if recipientAddr != strings.ToLower(s.wallet) && recipientAddr != strings.ToLower(s.rawWallet) {
-				continue
-			}
+						idemp := fmt.Sprintf("viral_bounty_%s", tr.EventID)
+						_, _ = tx.Exec(ctx,
+							"INSERT INTO transactions (id, user_id, type, amount, currency, idempotency_key, description, created_at) VALUES ($1, $2, 'adjustment', $3, 'GRAM', $4, 'Viral Bounty 1.20 GRAM Fee Paid & 10 GRAM Payout Queued', NOW()) ON CONFLICT DO NOTHING",
+							uuid.New(), bountyUserID, tr.RawAmount, bountyID, idemp)
 
-			// 1. Check if this transfer is a payment for a Campaign (identified by CMP memo or comment)
-			upperComment := strings.ToUpper(strings.TrimSpace(comment))
-			if strings.Contains(upperComment, "CMP") {
-				if amountGram >= 0.05 {
-					var campID uuid.UUID
-					var campOwnerID uuid.UUID
-					var campType, campTarget, campTitle string
-					var campRewardBP float64
-					err := s.db.QueryRow(ctx,
-						"SELECT id, owner_user_id, type, target, title, reward_bp FROM campaigns WHERE (UPPER(TRIM(payment_memo)) = UPPER(TRIM($1)) OR UPPER(TRIM($1)) LIKE '%' || UPPER(TRIM(payment_memo)) || '%') AND status = 'waiting_for_payment' LIMIT 1",
-						comment).Scan(&campID, &campOwnerID, &campType, &campTarget, &campTitle, &campRewardBP)
-					if err == nil && campID != uuid.Nil {
-						tx, err := s.db.Begin(ctx)
-						if err == nil {
-							_, _ = tx.Exec(ctx, "UPDATE campaigns SET status = 'active', updated_at = NOW() WHERE id = $1", campID)
-							icon := "link"
-							if campType == "channel" || campType == "group" {
-								icon = "users"
-							} else if campType == "bot" {
-								icon = "bot"
-							}
-							_, _ = tx.Exec(ctx,
-								"INSERT INTO missions (id, type, target, title, description, reward_bp, campaign_id, sort_order, status, is_official, icon_url, created_at, updated_at) VALUES ($1, $2, $3, $4, '+0.1 GHS', $5, $6, 30, 'active', false, $7, NOW(), NOW())",
-								uuid.New(), campType, campTarget, campTitle, campRewardBP, campID, icon)
-
-							idemp := fmt.Sprintf("campaign_dep_%s", eventId)
-							_, _ = tx.Exec(ctx,
-								"INSERT INTO transactions (id, user_id, type, amount, currency, ref_id, ref_type, idempotency_key, description, created_at) VALUES ($1, $2, 'campaign_payment', $3, 'GRAM', $4, 'campaign', $5, $6, NOW()) ON CONFLICT DO NOTHING",
-								uuid.New(), campOwnerID, amountGram, campID, idemp, fmt.Sprintf("Promote campaign: %s", campTitle))
-
-							if err := tx.Commit(ctx); err == nil {
-								log.Printf("📢 [DepositService] Activated campaign %s (%s) via deposit tx %s!", campID, campTitle, eventId)
-								creditedCount++
-								if s.bot != nil {
-									s.bot.SendCampaignDepositNotification(campOwnerID, campTitle, amountGram)
-								}
-								continue
-							}
+						if err := tx.Commit(ctx); err == nil {
+							log.Printf("🎁 [DepositService] Viral Bounty 10 GRAM Cashout activated for user %s via fee deposit tx %s!", bountyUserID, tr.EventID)
+							creditedCount++
+							continue
 						}
 					}
 				}
-				// CRITICAL: A campaign payment must NEVER fall through to miner power deposit!
-				continue
 			}
+			continue
+		}
 
-			// 1.1 Check if this transfer is for a Viral Bounty Fee (identified by VIRAL memo)
-			if strings.Contains(upperComment, "VIRAL") {
-				if amountGram >= 1.0 {
-					var bountyID uuid.UUID
-					var bountyUserID uuid.UUID
-					var bountyWallet string
-					var bountyPayout float64
-					err := s.db.QueryRow(ctx,
-						"SELECT id, user_id, wallet_address, payout_gram FROM viral_bounties WHERE (UPPER(TRIM(payment_memo)) = UPPER(TRIM($1)) OR UPPER(TRIM($1)) LIKE '%' || UPPER(TRIM(payment_memo)) || '%') AND fee_paid = false LIMIT 1",
-						comment).Scan(&bountyID, &bountyUserID, &bountyWallet, &bountyPayout)
-					if err == nil && bountyID != uuid.Nil {
-						tx, err := s.db.Begin(ctx)
-						if err == nil {
-							_, _ = tx.Exec(ctx, "UPDATE viral_bounties SET fee_paid = true, status = 'paid', updated_at = NOW() WHERE id = $1", bountyID)
+		// Skip already-credited transactions immediately before querying user resolution
+		var existingTx string
+		if err := s.db.QueryRow(ctx, "SELECT id FROM transactions WHERE idempotency_key = $1", tr.EventID).Scan(&existingTx); err == nil {
+			continue
+		}
 
-							// Create withdrawal request in withdrawals table
-							wID := uuid.New()
-							_, _ = tx.Exec(ctx,
-								`INSERT INTO withdrawals (id, user_id, address, network, amount, honey_amount, fee, status, created_at, updated_at)
-								 VALUES ($1, $2, $3, 'GRAM', $4, $4, 0, 'pending', NOW(), NOW())`,
-								wID, bountyUserID, bountyWallet, bountyPayout)
+		// 2. Minimum deposit validation:
+		// Explicit tx_hash or sender claim accepts >= $0.50 USD (covers historical missed deposits),
+		// regular automatic deposits enforce >= $5 equivalent (4.40+ GRAM / 4.90+ USDT / 5.0+ TRX).
+		explicitTxMatch := telegramID > 0 && trimmedTx != "" && strings.EqualFold(tr.EventID, trimmedTx)
+		minPassed := (tr.Coin == "GRAM" && tr.CoinAmount >= 4.40) ||
+			(tr.Coin == "USDT" && tr.CoinAmount >= 4.90) ||
+			(tr.Coin == "TRX" && tr.CoinAmount >= 5.0) ||
+			(tr.USDValue >= 4.90)
 
-							idemp := fmt.Sprintf("viral_bounty_%s", eventId)
-							_, _ = tx.Exec(ctx,
-								"INSERT INTO transactions (id, user_id, type, amount, currency, ref_id, ref_type, idempotency_key, description, created_at) VALUES ($1, $2, 'adjustment', $3, 'GRAM', $4, 'viral_bounty', $5, 'Viral Bounty 1.20 GRAM Fee Paid & 10 GRAM Payout Queued', NOW()) ON CONFLICT DO NOTHING",
-								uuid.New(), bountyUserID, amountGram, bountyID, idemp)
+		if !minPassed && !explicitTxMatch && !(telegramID > 0 && trimmedSender != "" && tr.USDValue >= 0.50) {
+			continue
+		}
 
-							if err := tx.Commit(ctx); err == nil {
-								log.Printf("🎁 [DepositService] Viral Bounty 10 GRAM Cashout activated for user %s via fee deposit tx %s!", bountyUserID, eventId)
-								creditedCount++
-								continue
-							}
-						}
-					}
-				}
-				continue
+		// 3. Resolve target Telegram user across 5 automatic & self-service signals
+		targetTelegramID := int64(0)
+
+		// Signal A: Exact TX Hash match provided by user in InvoiceModal
+		if explicitTxMatch {
+			targetTelegramID = telegramID
+		}
+
+		// Signal B: Memo / Comment parsing (e.g. HB_123456, PLAN_..., or numeric ID)
+		if targetTelegramID <= 0 && tr.Comment != "" {
+			targetTelegramID = parseTelegramIDFromComment(tr.Comment)
+		}
+
+		// Signal C: Registered wallet or previous deposit sender wallet in DB
+		if targetTelegramID <= 0 && tr.SenderNorm != "" {
+			targetTelegramID = s.lookupSenderOwner(ctx, tr.SenderNorm, tr.Network)
+		}
+
+		// Signal D: Sender address submitted right now in CheckDeposit request
+		if targetTelegramID <= 0 && telegramID > 0 && trimmedSender != "" && tr.SenderNorm != "" {
+			normReq := s.normalizeAddressForNetwork(trimmedSender, tr.Network)
+			if normReq != "" && normReq == tr.SenderNorm {
+				targetTelegramID = telegramID
+				log.Printf("🔍 [DepositService] Matched %s tx %s to user %d via explicit sender %s", tr.Coin, tr.EventID, telegramID, trimmedSender)
 			}
+		}
 
-			// 2. Minimum regular deposit: $5.00 equivalent (4.40+ GRAM / 5 USDT / TRX)
-			if amountGram < 4.40 {
-				continue
+		// Signal E: Unique matching active pending invoice in deposit_invoices
+		if targetTelegramID <= 0 {
+			matchedTG := s.matchPendingInvoice(ctx, tr, telegramID)
+			if matchedTG > 0 {
+				targetTelegramID = matchedTG
+				log.Printf("🧾 [DepositService] Auto-matched %s tx %s (amt=%.4f) to user %d via pending deposit_invoices!", tr.Coin, tr.EventID, tr.CoinAmount, matchedTG)
 			}
+		}
 
-			// Determine target user strictly from Telegram ID in memo
-			var targetTelegramID int64
-			cleanComment := strings.TrimSpace(comment)
-			for _, pfx := range []string{
-				"PLAN_GAURAV25_HB_", "PLAN_GAURAV25_HB", "PLAN_GAURAV25_", "PLAN_GAURAV25",
-				"PLAN_RED25_HB_", "PLAN_RED25_HB", "PLAN_RED25_", "PLAN_RED25",
-				"PLAN_GAURAV30_HB_", "PLAN_GAURAV30_HB", "PLAN_GAURAV30_", "PLAN_GAURAV30",
-				"PLAN_GAURAV_HB_", "PLAN_GAURAV_HB", "PLAN_GAURAV_", "PLAN_GAURAV",
-				"PLAN_VIP30_HB_", "PLAN_VIP30_HB", "PLAN_VIP30_", "PLAN_VIP30",
-				"PLAN_FLASH30_HB_", "PLAN_FLASH30_HB", "PLAN_FLASH30_", "PLAN_FLASH30",
-				"PLAN_FLASH10_HB_", "PLAN_FLASH10_HB", "PLAN_FLASH10_", "PLAN_FLASH10",
-				"PLAN_FLASH5_HB_", "PLAN_FLASH5_HB", "PLAN_FLASH5_", "PLAN_FLASH5",
-				"PLAN_FLASH25_HB_", "PLAN_FLASH25_HB", "PLAN_FLASH25_", "PLAN_FLASH25",
-				"PLAN_FLASH2X_HB_", "PLAN_FLASH2X_HB", "PLAN_FLASH2X_", "PLAN_FLASH2X",
-				"PLAN_FLASH_HB_", "PLAN_FLASH_HB", "PLAN_FLASH_", "PLAN_FLASH",
-				"PLAN_MATRIX_HB_", "PLAN_MATRIX_HB", "PLAN_MATRIX_", "PLAN_MATRIX",
-				"PLAN_APEX_HB_", "PLAN_APEX_HB", "PLAN_APEX_", "PLAN_APEX",
-				"PLAN_TITAN_HB_", "PLAN_TITAN_HB", "PLAN_TITAN_", "PLAN_TITAN",
-				"PLAN_STARTER_HB_", "PLAN_STARTER_HB", "PLAN_STARTER_", "PLAN_STARTER",
-				"PLAN_STANDARD_HB_", "PLAN_STANDARD_HB", "PLAN_STANDARD_", "PLAN_STANDARD",
-				"PLAN_QUEEN_HB_", "PLAN_QUEEN_HB", "PLAN_QUEEN_", "PLAN_QUEEN",
-				"PLAN_HB_", "PLAN_HB", "PLAN_", "PLAN",
-				"HB_", "HB", "CRATE_", "CRATE", "CR_", "GHS_", "GHS", "USER_",
-			} {
-				if strings.HasPrefix(strings.ToUpper(cleanComment), pfx) {
-					cleanComment = strings.TrimSpace(cleanComment[len(pfx):])
-					break
-				}
-			}
-			cleanComment = strings.Trim(cleanComment, "_ :-#")
-			if tid, err := strconv.ParseInt(cleanComment, 10, 64); err == nil && tid > 10000 {
-				targetTelegramID = tid
-			} else {
-				// Fallback: extract last numeric token if memo was compound e.g. PLAN_GAURAV30_8842934236
-				parts := strings.FieldsFunc(cleanComment, func(r rune) bool {
-					return r == '_' || r == '-' || r == ' ' || r == ':'
-				})
-				for i := len(parts) - 1; i >= 0; i-- {
-					if tid, err := strconv.ParseInt(parts[i], 10, 64); err == nil && tid > 10000 {
-						targetTelegramID = tid
-						break
-					}
-				}
-			}
+		if targetTelegramID <= 0 {
+			continue
+		}
 
-			// Filter out dummy preview / offline mock Telegram ID 12345678
-			if targetTelegramID == 12345678 {
-				targetTelegramID = 0
-			}
-
-			// Fallback: match by sender wallet address if targetTelegramID could not be determined from memo
-			if targetTelegramID <= 0 && senderAddress != "" && telegramID > 0 {
-				normSender := normalizeTonAddress(senderAddr)
-				normTarget := normalizeTonAddress(senderAddress)
-				if normSender != "" && normTarget != "" && normSender == normTarget {
-					targetTelegramID = telegramID
-					log.Printf("🔍 [DepositService] Matched deposit %s to user %d via sender address %s", eventId, telegramID, senderAddress)
-				}
-			}
-
-			if targetTelegramID <= 0 {
-				continue
-			}
-
-			// Check if this deposit is for a Yield Plan
-			var isPlanDeposit bool
-			var planID string
-			if strings.HasPrefix(upperComment, "PLAN_MATRIX") {
-				isPlanDeposit = true
-				planID = "matrix"
-			} else if strings.HasPrefix(upperComment, "PLAN_APEX") {
-				isPlanDeposit = true
-				planID = "apex"
-			} else if strings.HasPrefix(upperComment, "PLAN_FLASH5") {
-				isPlanDeposit = true
-				planID = "flash5"
-			} else if strings.HasPrefix(upperComment, "PLAN_FLASH10") || strings.HasPrefix(upperComment, "PLAN_FLASH25") {
-				isPlanDeposit = true
-				planID = "flash10"
-			} else if strings.HasPrefix(upperComment, "PLAN_TITAN") {
-				isPlanDeposit = true
-				planID = "titan"
-			} else if strings.HasPrefix(upperComment, "PLAN_FLASH2X") || strings.HasPrefix(upperComment, "PLAN_FLASH") {
-				isPlanDeposit = true
-				planID = "flash10"
-			} else if strings.HasPrefix(upperComment, "PLAN_STARTER") || strings.HasPrefix(upperComment, "PLAN_STANDARD") {
-				isPlanDeposit = true
-				planID = "standard"
-			} else if strings.HasPrefix(upperComment, "PLAN_QUEEN") {
-				isPlanDeposit = true
-				planID = "queen"
-			} else if strings.HasPrefix(upperComment, "PLAN_GAURAV25") || strings.HasPrefix(upperComment, "PLAN_RED25") {
-				isPlanDeposit = true
-				planID = "gaurav25"
-			} else if strings.HasPrefix(upperComment, "PLAN_GAURAV30") || strings.HasPrefix(upperComment, "PLAN_FLASH30") || strings.HasPrefix(upperComment, "PLAN_VIP30") {
-				isPlanDeposit = true
-				planID = "gaurav30"
-			} else if strings.HasPrefix(upperComment, "PLAN_GAURAV") {
-				isPlanDeposit = true
-				if amountGram >= 20.0 {
-					planID = "gaurav25"
-				} else {
-					planID = "flash10"
-				}
-			} else if strings.HasPrefix(upperComment, "PLAN_") {
-				isPlanDeposit = true
-				if targetTelegramID == 8842934236 {
-					if amountGram >= 28.0 {
-						planID = "gaurav30"
-					} else if amountGram >= 20.0 {
-						planID = "gaurav25"
-					} else if amountGram >= 9.5 {
-						planID = "flash10"
-					} else {
-						planID = "flash10"
-					}
-				} else if targetTelegramID == 8700203028 {
-					// 0.70 GRAM discount on all plans
-					if amountGram >= 24.30 {
-						planID = "matrix"
-					} else if amountGram >= 11.30 {
-						planID = "apex"
-					} else if amountGram >= 9.30 {
-						planID = "flash10"
-					} else if amountGram >= 5.30 {
-						planID = "titan"
-					} else if amountGram >= 3.30 {
-						planID = "flash10"
-					} else if amountGram >= 2.30 {
-						planID = "queen"
-					} else {
-						planID = "standard"
-					}
-				} else {
-					if amountGram >= 25.0 {
-						planID = "matrix"
-					} else if amountGram >= 12.0 {
-						planID = "apex"
-					} else if amountGram >= 9.5 {
-						planID = "flash10"
-					} else if amountGram >= 6.0 {
-						planID = "titan"
-					} else if amountGram >= 4.5 && amountGram < 5.8 {
-						planID = "flash5"
-					} else if amountGram >= 4.0 {
-						planID = "flash10"
-					} else if amountGram >= 3.0 {
-						planID = "queen"
-					} else {
-						planID = "standard"
-					}
-				}
-			}
-
-			if !isPlanDeposit && targetTelegramID == 8842934236 {
-				if amountGram >= 28.0 {
-					isPlanDeposit = true
-					planID = "gaurav30"
-				} else if amountGram >= 20.0 {
-					isPlanDeposit = true
-					planID = "gaurav25"
-				} else if amountGram >= 9.5 {
-					isPlanDeposit = true
-					planID = "flash10"
-				}
-			}
-
+		// Check if this TON deposit is for a legacy Yield Plan
+		if tr.Network == "TON" {
+			isPlanDeposit, planID := detectLegacyPlan(upperComment, targetTelegramID, tr.RawAmount)
 			if isPlanDeposit {
-				activated, err := s.activatePlanViaDeposit(ctx, targetTelegramID, planID, amountGram, eventId)
+				activated, err := s.activatePlanViaDeposit(ctx, targetTelegramID, planID, tr.RawAmount, tr.EventID)
 				if err != nil {
-					log.Printf("⚠️  [DepositService] Error activating plan %s for user %d: %v", planID, targetTelegramID, err)
+					log.Printf("⚠️ [DepositService] Error activating plan %s for user %d: %v", planID, targetTelegramID, err)
 					continue
 				}
 				if activated {
@@ -437,21 +481,416 @@ func (s *DepositService) ProcessDepositsForUser(ctx context.Context, telegramID 
 					continue
 				}
 			}
+		}
 
-			// Credit regular miner deposit atomically
-			credited, err := s.creditUserDeposit(ctx, targetTelegramID, amountGram, eventId)
-			if err != nil {
-				log.Printf("⚠️  [DepositService] Error crediting deposit %s for user %d: %v", eventId, targetTelegramID, err)
-				continue
-			}
-
-			if credited {
-				creditedCount++
-			}
+		// Credit regular wallet balance atomically in USD
+		credited, err := s.creditUserDeposit(ctx, targetTelegramID, tr)
+		if err != nil {
+			log.Printf("⚠️ [DepositService] Error crediting %s deposit %s for user %d: %v", tr.Coin, tr.EventID, targetTelegramID, err)
+			continue
+		}
+		if credited {
+			creditedCount++
 		}
 	}
 
 	return creditedCount, nil
+}
+
+func (s *DepositService) fetchTonTransfers(ctx context.Context) ([]incomingTransfer, error) {
+	url := fmt.Sprintf("https://tonapi.io/v2/accounts/%s/events?limit=50", s.wallet)
+	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	resp, err := s.client.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("tonapi request failed: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("tonapi returned status %d", resp.StatusCode)
+	}
+
+	var data tonEventResponse
+	if err := json.NewDecoder(resp.Body).Decode(&data); err != nil {
+		return nil, fmt.Errorf("failed to decode tonapi response: %w", err)
+	}
+
+	var transfers []incomingTransfer
+	for _, ev := range data.Events {
+		if ev.EventID == "" {
+			continue
+		}
+		ts := time.Unix(ev.Timestamp, 0).UTC()
+
+		for _, action := range ev.Actions {
+			if action.Type == "TonTransfer" && action.TonTransfer != nil {
+				t := action.TonTransfer
+				if normalizeTonAddress(t.Recipient.Address) != strings.ToLower(s.rawWallet) {
+					continue
+				}
+				amtGram := float64(t.Amount) / 1e9
+				transfers = append(transfers, incomingTransfer{
+					EventID:    ev.EventID,
+					Timestamp:  ts,
+					Network:    "TON",
+					Coin:       "GRAM",
+					CoinAmount: amtGram,
+					USDValue:   amtGram / gramPerUSD,
+					SenderNorm: normalizeTonAddress(t.Sender.Address),
+					Comment:    strings.TrimSpace(t.Comment),
+					RawAmount:  amtGram,
+				})
+			} else if action.Type == "JettonTransfer" && action.JettonTransfer != nil {
+				jt := action.JettonTransfer
+				var rec string
+				if jt.Recipient != nil {
+					rec = strings.ToLower(jt.Recipient.Address)
+				} else {
+					rec = strings.ToLower(jt.RecipientsWallet)
+				}
+				if normalizeTonAddress(rec) != strings.ToLower(s.rawWallet) {
+					continue
+				}
+
+				dec := 9
+				sym := ""
+				master := ""
+				if jt.Jetton != nil {
+					if jt.Jetton.Decimals > 0 {
+						dec = jt.Jetton.Decimals
+					}
+					sym = strings.ToUpper(strings.TrimSpace(jt.Jetton.Symbol))
+					master = strings.ToLower(strings.TrimSpace(jt.Jetton.Address))
+				}
+
+				amtRaw, _ := strconv.ParseFloat(jt.Amount, 64)
+				amtCoin := amtRaw / math.Pow10(dec)
+
+				coin := "GRAM"
+				usdVal := amtCoin / gramPerUSD
+				rawTonEquiv := amtCoin
+
+				if master == tonUSDTMasterRaw || strings.Contains(sym, "USD") {
+					coin = "USDT"
+					usdVal = amtCoin
+					rawTonEquiv = amtCoin * gramPerUSD
+				} else if sym != "" && !strings.Contains(sym, "GRAM") {
+					// Ignore unrecognized spam airdrop jettons
+					continue
+				}
+
+				transfers = append(transfers, incomingTransfer{
+					EventID:    ev.EventID,
+					Timestamp:  ts,
+					Network:    "TON",
+					Coin:       coin,
+					CoinAmount: amtCoin,
+					USDValue:   usdVal,
+					SenderNorm: normalizeTonAddress(jt.Sender.Address),
+					Comment:    strings.TrimSpace(jt.Comment),
+					RawAmount:  rawTonEquiv,
+				})
+			}
+		}
+	}
+
+	return transfers, nil
+}
+
+func (s *DepositService) fetchTronTransfers(ctx context.Context) ([]incomingTransfer, error) {
+	var transfers []incomingTransfer
+
+	// 1. Native TRX incoming transfers
+	urlTRX := fmt.Sprintf("https://api.trongrid.io/v1/accounts/%s/transactions?only_to=true&limit=50", s.tron)
+	req1, err := http.NewRequestWithContext(ctx, "GET", urlTRX, nil)
+	if err == nil {
+		resp1, err1 := s.client.Do(req1)
+		if err1 == nil {
+			defer resp1.Body.Close()
+			if resp1.StatusCode == http.StatusOK {
+				var trxData tronTxResponse
+				if json.NewDecoder(resp1.Body).Decode(&trxData) == nil {
+					for _, tx := range trxData.Data {
+						if tx.TxID == "" {
+							continue
+						}
+						if len(tx.Ret) > 0 && tx.Ret[0].ContractRet != "SUCCESS" {
+							continue
+						}
+						for _, c := range tx.RawData.Contract {
+							if c.Type != "TransferContract" {
+								continue
+							}
+							v := c.Parameter.Value
+							toHex := normalizeTronAddress(v.ToAddress)
+							if toHex != s.tronHex {
+								continue
+							}
+							amtTRX := float64(v.Amount) / 1e6
+							if amtTRX <= 0 {
+								continue
+							}
+							transfers = append(transfers, incomingTransfer{
+								EventID:    tx.TxID,
+								Timestamp:  time.UnixMilli(tx.BlockTimestamp).UTC(),
+								Network:    "TRON",
+								Coin:       "TRX",
+								CoinAmount: amtTRX,
+								USDValue:   amtTRX / trxPerUSD,
+								SenderNorm: normalizeTronAddress(v.OwnerAddress),
+								Comment:    "",
+								RawAmount:  (amtTRX / trxPerUSD) * gramPerUSD,
+							})
+						}
+					}
+				}
+			}
+		}
+	}
+
+	// 2. TRC20 USDT incoming transfers
+	urlTRC20 := fmt.Sprintf("https://api.trongrid.io/v1/accounts/%s/transactions/trc20?only_to=true&limit=50", s.tron)
+	req2, err := http.NewRequestWithContext(ctx, "GET", urlTRC20, nil)
+	if err == nil {
+		resp2, err2 := s.client.Do(req2)
+		if err2 == nil {
+			defer resp2.Body.Close()
+			if resp2.StatusCode == http.StatusOK {
+				var trcData tronTRC20Response
+				if json.NewDecoder(resp2.Body).Decode(&trcData) == nil {
+					for _, tx := range trcData.Data {
+						if tx.TransactionID == "" {
+							continue
+						}
+						if normalizeTronAddress(tx.To) != s.tronHex {
+							continue
+						}
+						sym := strings.ToUpper(strings.TrimSpace(tx.TokenInfo.Symbol))
+						if !strings.Contains(sym, "USD") {
+							continue
+						}
+						dec := tx.TokenInfo.Decimals
+						if dec <= 0 {
+							dec = 6
+						}
+						valRaw, _ := strconv.ParseFloat(tx.Value, 64)
+						amtUSDT := valRaw / math.Pow10(dec)
+						if amtUSDT <= 0 {
+							continue
+						}
+						transfers = append(transfers, incomingTransfer{
+							EventID:    tx.TransactionID,
+							Timestamp:  time.UnixMilli(tx.BlockTimestamp).UTC(),
+							Network:    "TRON",
+							Coin:       "USDT",
+							CoinAmount: amtUSDT,
+							USDValue:   amtUSDT,
+							SenderNorm: normalizeTronAddress(tx.From),
+							Comment:    "",
+							RawAmount:  amtUSDT * gramPerUSD,
+						})
+					}
+				}
+			}
+		}
+	}
+
+	return transfers, nil
+}
+
+func parseTelegramIDFromComment(comment string) int64 {
+	cleanComment := strings.TrimSpace(comment)
+	for _, pfx := range []string{
+		"PLAN_GAURAV25_HB_", "PLAN_GAURAV25_HB", "PLAN_GAURAV25_", "PLAN_GAURAV25",
+		"PLAN_RED25_HB_", "PLAN_RED25_HB", "PLAN_RED25_", "PLAN_RED25",
+		"PLAN_GAURAV30_HB_", "PLAN_GAURAV30_HB", "PLAN_GAURAV30_", "PLAN_GAURAV30",
+		"PLAN_GAURAV_HB_", "PLAN_GAURAV_HB", "PLAN_GAURAV_", "PLAN_GAURAV",
+		"PLAN_VIP30_HB_", "PLAN_VIP30_HB", "PLAN_VIP30_", "PLAN_VIP30",
+		"PLAN_FLASH30_HB_", "PLAN_FLASH30_HB", "PLAN_FLASH30_", "PLAN_FLASH30",
+		"PLAN_FLASH10_HB_", "PLAN_FLASH10_HB", "PLAN_FLASH10_", "PLAN_FLASH10",
+		"PLAN_FLASH5_HB_", "PLAN_FLASH5_HB", "PLAN_FLASH5_", "PLAN_FLASH5",
+		"PLAN_FLASH25_HB_", "PLAN_FLASH25_HB", "PLAN_FLASH25_", "PLAN_FLASH25",
+		"PLAN_FLASH2X_HB_", "PLAN_FLASH2X_HB", "PLAN_FLASH2X_", "PLAN_FLASH2X",
+		"PLAN_FLASH_HB_", "PLAN_FLASH_HB", "PLAN_FLASH_", "PLAN_FLASH",
+		"PLAN_MATRIX_HB_", "PLAN_MATRIX_HB", "PLAN_MATRIX_", "PLAN_MATRIX",
+		"PLAN_APEX_HB_", "PLAN_APEX_HB", "PLAN_APEX_", "PLAN_APEX",
+		"PLAN_TITAN_HB_", "PLAN_TITAN_HB", "PLAN_TITAN_", "PLAN_TITAN",
+		"PLAN_STARTER_HB_", "PLAN_STARTER_HB", "PLAN_STARTER_", "PLAN_STARTER",
+		"PLAN_STANDARD_HB_", "PLAN_STANDARD_HB", "PLAN_STANDARD_", "PLAN_STANDARD",
+		"PLAN_QUEEN_HB_", "PLAN_QUEEN_HB", "PLAN_QUEEN_", "PLAN_QUEEN",
+		"PLAN_HB_", "PLAN_HB", "PLAN_", "PLAN",
+		"HB_", "HB", "CRATE_", "CRATE", "CR_", "GHS_", "GHS", "USER_",
+	} {
+		if strings.HasPrefix(strings.ToUpper(cleanComment), pfx) {
+			cleanComment = strings.TrimSpace(cleanComment[len(pfx):])
+			break
+		}
+	}
+	cleanComment = strings.Trim(cleanComment, "_ :-#")
+	if tid, err := strconv.ParseInt(cleanComment, 10, 64); err == nil && tid > 10000 && tid != 12345678 {
+		return tid
+	}
+	parts := strings.FieldsFunc(cleanComment, func(r rune) bool {
+		return r == '_' || r == '-' || r == ' ' || r == ':'
+	})
+	for i := len(parts) - 1; i >= 0; i-- {
+		if tid, err := strconv.ParseInt(parts[i], 10, 64); err == nil && tid > 10000 && tid != 12345678 {
+			return tid
+		}
+	}
+	return 0
+}
+
+func (s *DepositService) normalizeAddressForNetwork(addr, network string) string {
+	if network == "TRON" {
+		return normalizeTronAddress(addr)
+	}
+	return normalizeTonAddress(addr)
+}
+
+func (s *DepositService) lookupSenderOwner(ctx context.Context, senderNorm, network string) int64 {
+	var tgID int64
+	if err := s.db.QueryRow(ctx,
+		"SELECT telegram_id FROM user_deposit_senders WHERE address_norm = $1 LIMIT 1",
+		senderNorm,
+	).Scan(&tgID); err == nil && tgID > 0 {
+		return tgID
+	}
+
+	rows, err := s.db.Query(ctx, "SELECT telegram_id, wallet_address FROM users WHERE wallet_address IS NOT NULL AND wallet_address <> ''")
+	if err == nil {
+		defer rows.Close()
+		for rows.Next() {
+			var uTg int64
+			var uWal string
+			if rows.Scan(&uTg, &uWal) == nil {
+				if s.normalizeAddressForNetwork(uWal, network) == senderNorm {
+					return uTg
+				}
+			}
+		}
+	}
+	return 0
+}
+
+func (s *DepositService) matchPendingInvoice(ctx context.Context, tr incomingTransfer, requestingTG int64) int64 {
+	winStart := tr.Timestamp.Add(-90 * time.Minute)
+	winEnd := tr.Timestamp.Add(10 * time.Minute)
+
+	// If a specific user is calling CheckDeposit, prioritize their own pending invoice
+	if requestingTG > 0 {
+		var invID uuid.UUID
+		var expCoin float64
+		err := s.db.QueryRow(ctx, `
+			SELECT id, expected_coin
+			FROM deposit_invoices
+			WHERE status = 'pending'
+			  AND telegram_id = $1
+			  AND UPPER(coin) = UPPER($2)
+			  AND created_at BETWEEN $3 AND $4
+			  AND ($5 BETWEEN expected_coin * 0.80 AND expected_coin * 1.20)
+			ORDER BY ABS(expected_coin - $5) ASC, created_at DESC
+			LIMIT 1
+		`, requestingTG, tr.Coin, winStart, winEnd, tr.CoinAmount).Scan(&invID, &expCoin)
+		if err == nil {
+			_, _ = s.db.Exec(ctx, "UPDATE deposit_invoices SET status = 'credited', credited_tx_id = $1, credited_at = NOW() WHERE id = $2", tr.EventID, invID)
+			return requestingTG
+		}
+		return 0
+	}
+
+	// In background watcher (requestingTG == 0): only auto-credit if a SINGLE unique user matches this coin/amount/window
+	rows, err := s.db.Query(ctx, `
+		SELECT id, telegram_id
+		FROM deposit_invoices
+		WHERE status = 'pending'
+		  AND UPPER(coin) = UPPER($1)
+		  AND created_at BETWEEN $2 AND $3
+		  AND ($4 BETWEEN expected_coin * 0.85 AND expected_coin * 1.15)
+		ORDER BY ABS(expected_coin - $4) ASC, created_at DESC
+		LIMIT 5
+	`, tr.Coin, winStart, winEnd, tr.CoinAmount)
+	if err != nil {
+		return 0
+	}
+	defer rows.Close()
+
+	uniqueUsers := make(map[int64]uuid.UUID)
+	for rows.Next() {
+		var id uuid.UUID
+		var tg int64
+		if rows.Scan(&id, &tg) == nil {
+			if _, exists := uniqueUsers[tg]; !exists {
+				uniqueUsers[tg] = id
+			}
+		}
+	}
+	if len(uniqueUsers) == 1 {
+		for tg, invID := range uniqueUsers {
+			_, _ = s.db.Exec(ctx, "UPDATE deposit_invoices SET status = 'credited', credited_tx_id = $1, credited_at = NOW() WHERE id = $2", tr.EventID, invID)
+			return tg
+		}
+	}
+	return 0
+}
+
+func detectLegacyPlan(upperComment string, targetTelegramID int64, amountGram float64) (bool, string) {
+	if strings.HasPrefix(upperComment, "PLAN_MATRIX") {
+		return true, "matrix"
+	} else if strings.HasPrefix(upperComment, "PLAN_APEX") {
+		return true, "apex"
+	} else if strings.HasPrefix(upperComment, "PLAN_FLASH5") {
+		return true, "flash5"
+	} else if strings.HasPrefix(upperComment, "PLAN_FLASH10") || strings.HasPrefix(upperComment, "PLAN_FLASH25") {
+		return true, "flash10"
+	} else if strings.HasPrefix(upperComment, "PLAN_TITAN") {
+		return true, "titan"
+	} else if strings.HasPrefix(upperComment, "PLAN_FLASH2X") || strings.HasPrefix(upperComment, "PLAN_FLASH") {
+		return true, "flash10"
+	} else if strings.HasPrefix(upperComment, "PLAN_STARTER") || strings.HasPrefix(upperComment, "PLAN_STANDARD") {
+		return true, "standard"
+	} else if strings.HasPrefix(upperComment, "PLAN_QUEEN") {
+		return true, "queen"
+	} else if strings.HasPrefix(upperComment, "PLAN_GAURAV25") || strings.HasPrefix(upperComment, "PLAN_RED25") {
+		return true, "gaurav25"
+	} else if strings.HasPrefix(upperComment, "PLAN_GAURAV30") || strings.HasPrefix(upperComment, "PLAN_FLASH30") || strings.HasPrefix(upperComment, "PLAN_VIP30") {
+		return true, "gaurav30"
+	} else if strings.HasPrefix(upperComment, "PLAN_GAURAV") {
+		if amountGram >= 20.0 {
+			return true, "gaurav25"
+		}
+		return true, "flash10"
+	} else if strings.HasPrefix(upperComment, "PLAN_") {
+		if targetTelegramID == 8842934236 {
+			if amountGram >= 28.0 {
+				return true, "gaurav30"
+			} else if amountGram >= 20.0 {
+				return true, "gaurav25"
+			}
+			return true, "flash10"
+		}
+		if amountGram >= 25.0 {
+			return true, "matrix"
+		} else if amountGram >= 12.0 {
+			return true, "apex"
+		} else if amountGram >= 9.5 {
+			return true, "flash10"
+		} else if amountGram >= 6.0 {
+			return true, "titan"
+		} else if amountGram >= 4.5 && amountGram < 5.8 {
+			return true, "flash5"
+		} else if amountGram >= 4.0 {
+			return true, "flash10"
+		} else if amountGram >= 3.0 {
+			return true, "queen"
+		}
+		return true, "standard"
+	}
+	return false, ""
 }
 
 // ActivatePlanViaDeposit exposes plan activation for manual admin crediting or verification
@@ -466,11 +905,10 @@ func (s *DepositService) activatePlanViaDeposit(ctx context.Context, telegramID 
 	}
 	defer tx.Rollback(ctx)
 
-	// Idempotency check
 	var existingTx string
 	err = tx.QueryRow(ctx, "SELECT id FROM transactions WHERE idempotency_key = $1", eventID).Scan(&existingTx)
 	if err == nil {
-		return false, nil // already processed
+		return false, nil
 	}
 
 	var userID uuid.UUID
@@ -481,114 +919,45 @@ func (s *DepositService) activatePlanViaDeposit(ctx context.Context, telegramID 
 
 	var planName string
 	var costGRAM, returnGRAM float64
-	var maxPerAccount int
 
 	switch planID {
 	case "gaurav25", "flash25", "vip25", "red25":
 		planName = "25.00 TON Red VIP Sovereign Hive"
 		costGRAM = 25.00
 		returnGRAM = 62.50
-		maxPerAccount = 0
 	case "gaurav30", "flash30", "vip30":
 		planName = "Flash 2.5X VIP Sovereign Hive"
 		costGRAM = 30.00
 		returnGRAM = 75.00
-		maxPerAccount = 0
 	case "matrix":
 		planName = "Infinite Mega Whale Matrix"
-		if telegramID == 8842934236 {
-			costGRAM = 22.00
-		} else if telegramID == 8700203028 {
-			costGRAM = 24.30 // 0.70 GRAM discount
-		} else {
-			costGRAM = 25.00
-		}
+		costGRAM = 25.00
 		returnGRAM = 50.00
-		maxPerAccount = 0
 	case "apex":
 		planName = "Apex Sovereign God Hive"
-		if telegramID == 8842934236 {
-			costGRAM = 9.00
-		} else if telegramID == 8700203028 {
-			costGRAM = 11.30 // 0.70 GRAM discount
-		} else {
-			costGRAM = 12.00
-		}
+		costGRAM = 12.00
 		returnGRAM = 22.00
-		maxPerAccount = 0
 	case "titan":
 		planName = "Cyber Titan Hive"
-		if telegramID == 8700203028 {
-			costGRAM = 5.30 // 0.70 GRAM discount
-		} else {
-			costGRAM = 6.00
-		}
+		costGRAM = 6.00
 		returnGRAM = 10.00
-		maxPerAccount = 0
 	case "flash5":
 		planName = "Flash 2X Mega Hive"
 		costGRAM = 5.00
 		returnGRAM = 10.00
-		maxPerAccount = 0
 	case "flash10":
 		planName = "Flash 2.5X Hyper Hive"
 		costGRAM = 10.00
 		returnGRAM = 25.00
-		maxPerAccount = 0
-	case "flash2x":
-		flashSaleDeadline := time.Date(2026, 10, 25, 19, 0, 0, 0, time.UTC)
-		if time.Now().UTC().After(flashSaleDeadline) {
-			// 24H flash event ended, fallback to standard plan
-			planID = "standard"
-			planName = "Standard Worker Miner"
-			costGRAM = 1.30
-			returnGRAM = 2.00
-		} else {
-			if telegramID == 8842934236 {
-				planName = "Flash 2.67X VIP Ultra Hive"
-				costGRAM = 15.00
-				returnGRAM = 40.00
-				maxPerAccount = 0
-			} else {
-				planName = "Flash 2.5X Mega Hive"
-				costGRAM = 4.00
-				returnGRAM = 10.00
-				maxPerAccount = 0
-			}
-		}
 	case "queen":
 		planName = "Royal Queen Miner"
-		if telegramID == 8700203028 {
-			costGRAM = 2.30 // 0.70 GRAM discount
-		} else {
-			costGRAM = 3.00
-		}
+		costGRAM = 3.00
 		returnGRAM = 4.50
-		maxPerAccount = 0
-	case "starter", "standard":
-		fallthrough
 	default:
 		planID = "standard"
 		planName = "Cyber Worker Miner"
-		if telegramID == 8700203028 {
-			costGRAM = 0.60 // 0.70 GRAM discount
-		} else {
-			costGRAM = 1.30
-		}
+		costGRAM = 1.30
 		returnGRAM = 2.00
-		maxPerAccount = 0
-	}
-
-	if maxPerAccount > 0 {
-		var pastPurchases int
-		_ = tx.QueryRow(ctx, "SELECT COUNT(*) FROM user_plans WHERE user_id = $1 AND plan_id = $2", userID, planID).Scan(&pastPurchases)
-		if pastPurchases >= maxPerAccount {
-			// fallback to standard plan
-			planID = "standard"
-			planName = "Standard Worker Miner"
-			costGRAM = 1.30
-			returnGRAM = 2.00
-		}
 	}
 
 	now := time.Now().UTC()
@@ -596,7 +965,6 @@ func (s *DepositService) activatePlanViaDeposit(ctx context.Context, telegramID 
 	maturesAt := now.Add(time.Duration(durationSec) * time.Second)
 	newPlanID := uuid.New()
 
-	// Insert into user_plans
 	_, err = tx.Exec(ctx,
 		`INSERT INTO user_plans (id, user_id, plan_id, plan_name, cost_gram, return_gram, duration_seconds, status, started_at, matures_at, created_at)
 		 VALUES ($1, $2, $3, $4, $5, $6, $7, 'active', $8, $9, $8)`,
@@ -605,7 +973,6 @@ func (s *DepositService) activatePlanViaDeposit(ctx context.Context, telegramID 
 		return false, fmt.Errorf("failed to insert plan record: %w", err)
 	}
 
-	// Insert transaction
 	_, err = tx.Exec(ctx,
 		`INSERT INTO transactions (id, user_id, type, amount, currency, idempotency_key, description, created_at)
 		 VALUES ($1, $2, 'plan_purchase', $3, 'GRAM', $4, $5, NOW())`,
@@ -614,19 +981,15 @@ func (s *DepositService) activatePlanViaDeposit(ctx context.Context, telegramID 
 		return false, fmt.Errorf("failed to insert transaction: %w", err)
 	}
 
-	// Grant mining hashrate (1 TON = 520 GHS); only >= 5 GRAM unlocks withdrawals
 	powerGained := costGRAM * 520.0
 	if costGRAM >= 5.0 {
-		_, err = tx.Exec(ctx,
+		_, _ = tx.Exec(ctx,
 			`UPDATE users SET bp = bp + $1, one_time_withdrawal_granted = true, updated_at = NOW() WHERE id = $2`,
 			powerGained, userID)
 	} else {
-		_, err = tx.Exec(ctx,
+		_, _ = tx.Exec(ctx,
 			`UPDATE users SET bp = bp + $1, updated_at = NOW() WHERE id = $2`,
 			powerGained, userID)
-	}
-	if err != nil {
-		log.Printf("⚠️ [DepositService] Failed to update user power for %d: %v", telegramID, err)
 	}
 
 	bpTxID := fmt.Sprintf("bp_plan_%s", eventID)
@@ -639,78 +1002,84 @@ func (s *DepositService) activatePlanViaDeposit(ctx context.Context, telegramID 
 		return false, err
 	}
 
-	log.Printf("🎉 [DepositService] Activated %s for user %d via blockchain tx %s (+%.0f GHS)!", planName, telegramID, eventID, powerGained)
-
 	if s.bot != nil && telegramID > 0 {
 		go s.bot.SendPlanActivationNotification(telegramID, planName, costGRAM, returnGRAM, powerGained)
 	}
-
 	return true, nil
 }
 
-func (s *DepositService) creditUserDeposit(ctx context.Context, telegramID int64, amountGram float64, eventID string) (bool, error) {
+func (s *DepositService) creditUserDeposit(ctx context.Context, telegramID int64, tr incomingTransfer) (bool, error) {
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
 		return false, err
 	}
 	defer tx.Rollback(ctx)
 
-	// 1. Idempotency check: verify this transaction was not already credited
 	var existingTx string
-	err = tx.QueryRow(ctx, "SELECT id FROM transactions WHERE idempotency_key = $1", eventID).Scan(&existingTx)
+	err = tx.QueryRow(ctx, "SELECT id FROM transactions WHERE idempotency_key = $1", tr.EventID).Scan(&existingTx)
 	if err == nil {
-		// Already processed
 		return false, nil
 	}
 
-	// 2. Lock user row
 	var userID uuid.UUID
 	var currentWallet, currentBP float64
 	err = tx.QueryRow(ctx, "SELECT id, COALESCE(wallet_balance, 0), bp FROM users WHERE telegram_id = $1 FOR UPDATE", telegramID).Scan(&userID, &currentWallet, &currentBP)
 	if err != nil {
-		// User does not exist yet
 		return false, fmt.Errorf("user %d not found in database", telegramID)
 	}
 
-	// Rate: 1 TON = 520 GHS
-	powerGained := amountGram * 520.0
+	usdCredited := math.Round(tr.USDValue*10000) / 10000
+	powerGained := usdCredited * 520.0
 
-	// 3. Credit External Wallet Funds (for buying/holding Miners) + hashrate (NOT in-game withdrawable honey_balance)
-	newWallet := currentWallet + amountGram
+	newWallet := currentWallet + usdCredited
 	newBP := currentBP + powerGained
 	_, err = tx.Exec(ctx, "UPDATE users SET wallet_balance = $1, bp = $2, updated_at = NOW() WHERE id = $3", newWallet, newBP, userID)
 	if err != nil {
 		return false, fmt.Errorf("failed to update user wallet balance: %w", err)
 	}
 
-	// 4. Record ledger transaction
-	desc := fmt.Sprintf("Blockchain deposit: +%.3f GRAM (+%.4f External Wallet Funds & +%.2f GHS)", amountGram, amountGram, powerGained)
+	desc := fmt.Sprintf("Blockchain deposit: +%.4f %s (+$%.4f External Wallet Funds & +%.2f GHS)", tr.CoinAmount, tr.Coin, usdCredited, powerGained)
 	_, err = tx.Exec(ctx,
-		"INSERT INTO transactions (id, user_id, type, amount, currency, idempotency_key, description, created_at) VALUES ($1, $2, 'deposit', $3, 'GRAM', $4, $5, NOW())",
-		uuid.New(), userID, amountGram, eventID, desc)
+		"INSERT INTO transactions (id, user_id, type, amount, currency, idempotency_key, description, created_at) VALUES ($1, $2, 'deposit', $3, $4, $5, $6, NOW())",
+		uuid.New(), userID, usdCredited, tr.Coin, tr.EventID, desc)
 	if err != nil {
 		return false, fmt.Errorf("failed to insert transaction: %w", err)
 	}
+
+	// Bind sender wallet address to this user so future deposits auto-credit even without a memo
+	if tr.SenderNorm != "" {
+		_, _ = tx.Exec(ctx, `
+			INSERT INTO user_deposit_senders (address_norm, user_id, telegram_id, network)
+			VALUES ($1, $2, $3, $4)
+			ON CONFLICT (address_norm) DO UPDATE SET user_id = $2, telegram_id = $3
+		`, tr.SenderNorm, userID, telegramID, tr.Network)
+	}
+
+	// Mark any matching pending invoice for this user as credited
+	_, _ = tx.Exec(ctx, `
+		UPDATE deposit_invoices
+		SET status = 'credited', credited_tx_id = $1, credited_at = NOW()
+		WHERE user_id = $2 AND status = 'pending' AND UPPER(coin) = UPPER($3)
+		  AND created_at >= ($4::timestamptz - INTERVAL '90 minutes')
+	`, tr.EventID, userID, tr.Coin, tr.Timestamp)
 
 	if err := tx.Commit(ctx); err != nil {
 		return false, err
 	}
 
-	log.Printf("💎 [DepositService] Successfully credited +%.3f GRAM (+%.4f Wallet Funds & +%.2f GHS) to user %d (tx: %s)", amountGram, amountGram, powerGained, telegramID, eventID)
+	log.Printf("💎 [DepositService] Credited +%.4f %s (+$%.4f USD Wallet Funds) to user %d (tx: %s)", tr.CoinAmount, tr.Coin, usdCredited, telegramID, tr.EventID)
 
-	// Send instant notification via Bot
 	if s.bot != nil {
-		s.bot.SendDepositNotification(telegramID, amountGram, powerGained)
+		s.bot.SendDepositNotification(telegramID, usdCredited, powerGained)
 	}
 
 	return true, nil
 }
 
-// StartWatcher starts background polling every interval
+// StartWatcher starts background polling every interval for TON, USDT, and TRX deposits
 func (s *DepositService) StartWatcher(ctx context.Context, interval time.Duration) {
-	log.Printf("💎 [DepositService] Starting TON deposit watcher on %s (interval: %v)", s.wallet, interval)
+	log.Printf("💎 [DepositService] Starting TON + USD₮ + TRX auto-deposit watcher (%s | %s, interval: %v)", s.wallet, s.tron, interval)
 
-	// Initial scan
 	go func() {
 		time.Sleep(3 * time.Second)
 		if count, err := s.ProcessDeposits(context.Background()); err == nil && count > 0 {
@@ -727,7 +1096,7 @@ func (s *DepositService) StartWatcher(ctx context.Context, interval time.Duratio
 				return
 			case <-ticker.C:
 				if count, err := s.ProcessDeposits(context.Background()); err == nil && count > 0 {
-					log.Printf("💎 [DepositService] Credited %d incoming deposit(s)", count)
+					log.Printf("💎 [DepositService] Auto-credited %d incoming deposit(s)", count)
 				}
 			}
 		}

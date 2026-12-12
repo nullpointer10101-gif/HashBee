@@ -418,6 +418,19 @@ export const cancelCampaign = async (id: string): Promise<void> => {
   await api.delete(`/api/campaigns/${id}`)
 }
 
+export const createDepositInvoice = async (payload: {
+  coin: string;
+  expected_usd: number;
+  expected_coin: number;
+}): Promise<{ invoice_id?: string; memo?: string }> => {
+  try {
+    const res = await api.post('/api/deposit-invoice', payload)
+    return res.data || {}
+  } catch {
+    return {}
+  }
+}
+
 export const checkDeposit = async (
   param?: string | { sender_address?: string; coin?: string; expected_usd?: number; tx_hash?: string }
 ): Promise<any> => {

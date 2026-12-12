@@ -30,6 +30,7 @@ import {
   requestWithdrawal,
   saveUserWallet,
   checkDeposit,
+  createDepositInvoice,
 } from '@/services/api';
 import VaultTab from './VaultTab';
 import BlackMarketTab from './BlackMarketTab';
@@ -233,11 +234,13 @@ export default function VaultfinityApp() {
     coin: CryptoSymbol;
     usdAmount: number;
     coinAmount: string;
+    memo?: string;
   }>({
     isOpen: false,
     coin: 'GRAM',
-    usdAmount: 1,
-    coinAmount: '0.8928',
+    usdAmount: 5,
+    coinAmount: '4.4643',
+    memo: '',
   });
 
   const [insufficientModal, setInsufficientModal] = useState<{
@@ -449,24 +452,39 @@ export default function VaultfinityApp() {
   };
 
   const handleOpenInvoiceModal = (coin: CryptoSymbol, usdAmount: number, coinAmount: string) => {
+    const fallbackMemo = user?.telegram_id ? `HB_${user.telegram_id}` : '';
     setInvoiceModal({
       isOpen: true,
       coin,
       usdAmount,
       coinAmount,
+      memo: fallbackMemo,
+    });
+    createDepositInvoice({
+      coin,
+      expected_usd: usdAmount,
+      expected_coin: parseFloat(coinAmount) || 0,
+    }).then((res) => {
+      if (res?.memo) {
+        setInvoiceModal((prev) => ({ ...prev, memo: res.memo }));
+      }
     });
   };
 
   const handleVerifyBlockchainPayment = async (
     coin: CryptoSymbol,
     usdAmount: number,
-    coinAmount: string
+    coinAmount: string,
+    proofInput?: string
   ): Promise<{ verified: boolean; message?: string }> => {
     try {
+      const cleaned = (proofInput || '').trim();
+      const isHash = /^[0-9a-fA-F]{64}$/.test(cleaned.replace(/^0x/i, ''));
       const res = await checkDeposit({
         coin,
         expected_usd: usdAmount,
-        sender_address: user?.wallet_address || '',
+        sender_address: !isHash && cleaned ? cleaned : user?.wallet_address || '',
+        tx_hash: isHash ? cleaned.replace(/^0x/i, '') : '',
       });
 
       if (res && res.verified) {
@@ -951,6 +969,7 @@ export default function VaultfinityApp() {
           coin={invoiceModal.coin}
           usdAmount={invoiceModal.usdAmount}
           coinAmount={invoiceModal.coinAmount}
+          memo={invoiceModal.memo}
           onClose={() => setInvoiceModal((prev) => ({ ...prev, isOpen: false }))}
           onVerifyPayment={handleVerifyBlockchainPayment}
         />

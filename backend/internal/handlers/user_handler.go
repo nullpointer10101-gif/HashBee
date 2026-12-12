@@ -172,6 +172,38 @@ type CheckDepositRequest struct {
 	TxHash        string  `json:"tx_hash"`
 }
 
+type CreateDepositInvoiceRequest struct {
+	Coin         string  `json:"coin"`
+	ExpectedUSD  float64 `json:"expected_usd"`
+	ExpectedCoin float64 `json:"expected_coin"`
+}
+
+// POST /api/deposit-invoice — Registers a pending deposit invoice for automatic matching
+func (h *UserHandler) CreateDepositInvoice(c *gin.Context) {
+	user := c.MustGet("user").(*models.User)
+	var req CreateDepositInvoiceRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid invoice payload"})
+		return
+	}
+	memo := fmt.Sprintf("HB_%d", user.TelegramID)
+	invID := ""
+	if h.depositSvc != nil {
+		id, m, err := h.depositSvc.CreateDepositInvoice(c.Request.Context(), user.ID, user.TelegramID, req.Coin, req.ExpectedUSD, req.ExpectedCoin)
+		if err == nil {
+			invID = id
+		}
+		if m != "" {
+			memo = m
+		}
+	}
+	c.JSON(http.StatusOK, gin.H{
+		"invoice_id": invID,
+		"memo":       memo,
+		"coin":       strings.ToUpper(strings.TrimSpace(req.Coin)),
+	})
+}
+
 // POST /api/check-deposit — Trigger instant blockchain deposit verification
 func (h *UserHandler) CheckDeposit(c *gin.Context) {
 	user := c.MustGet("user").(*models.User)
@@ -179,10 +211,11 @@ func (h *UserHandler) CheckDeposit(c *gin.Context) {
 	_ = c.ShouldBindJSON(&req)
 
 	senderAddr := strings.TrimSpace(req.SenderAddress)
+	txHash := strings.TrimSpace(req.TxHash)
 
 	creditedCount := 0
 	if h.depositSvc != nil {
-		count, _ := h.depositSvc.ProcessDepositsForUser(c.Request.Context(), user.TelegramID, senderAddr)
+		count, _ := h.depositSvc.ProcessDepositsWithTx(c.Request.Context(), user.TelegramID, senderAddr, txHash)
 		creditedCount = count
 		if creditedCount > 0 {
 			if updatedUser, err := h.userSvc.GetByID(c.Request.Context(), user.ID); err == nil && updatedUser != nil {
@@ -198,7 +231,7 @@ func (h *UserHandler) CheckDeposit(c *gin.Context) {
 			"credited": creditedCount,
 			"profile":  profile,
 			"status":   "success",
-			"message":  "Payment verified and credited successfully!",
+			"message":  "Payment verified and credited automatically!",
 		})
 		return
 	}
@@ -208,7 +241,7 @@ func (h *UserHandler) CheckDeposit(c *gin.Context) {
 		"credited": 0,
 		"profile":  profile,
 		"status":   "pending",
-		"message":  "Payment not detected. Please complete your payment and try again.",
+		"message":  "Payment not detected yet. Auto-checking every few seconds or paste your TX hash / sender wallet below.",
 	})
 }
 

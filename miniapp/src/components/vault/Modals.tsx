@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { QRCodeSVG } from 'qrcode.react';
 import { CryptoSymbol, CRYPTO_ASSETS } from '@/lib/game-data';
@@ -13,11 +13,13 @@ interface InvoiceModalProps {
   coin: CryptoSymbol;
   usdAmount: number;
   coinAmount: string;
+  memo?: string;
   onClose: () => void;
   onVerifyPayment: (
     coin: CryptoSymbol,
     usdAmount: number,
-    coinAmount: string
+    coinAmount: string,
+    proofInput?: string
   ) => Promise<{ verified: boolean; message?: string }>;
 }
 
@@ -26,18 +28,51 @@ export function InvoiceModal({
   coin,
   usdAmount,
   coinAmount,
+  memo,
   onClose,
   onVerifyPayment,
 }: InvoiceModalProps) {
   const [copiedAddr, setCopiedAddr] = useState(false);
+  const [copiedMemo, setCopiedMemo] = useState(false);
+  const [proofInput, setProofInput] = useState('');
   const [isVerifying, setIsVerifying] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{
     type: 'error' | 'success';
     text: string;
   } | null>(null);
+  const verifyBusyRef = useRef(false);
 
   const asset = CRYPTO_ASSETS[coin];
   const vaultDepositAddress = asset.depositAddress;
+
+  // Background auto-poll while Invoice Modal is open so deposits credit automatically
+  useEffect(() => {
+    if (!isOpen) return;
+    const poll = async () => {
+      if (verifyBusyRef.current) return;
+      verifyBusyRef.current = true;
+      try {
+        const res = await onVerifyPayment(coin, usdAmount, coinAmount, proofInput);
+        if (res && res.verified) {
+          setStatusMessage({
+            type: 'success',
+            text: res.message || 'Payment confirmed automatically! Wallet Funds credited.',
+          });
+          setTimeout(() => {
+            onClose();
+            setStatusMessage(null);
+            setProofInput('');
+          }, 1600);
+        }
+      } catch {
+        // silent background poll
+      } finally {
+        verifyBusyRef.current = false;
+      }
+    };
+    const timer = setInterval(poll, 10000);
+    return () => clearInterval(timer);
+  }, [isOpen, coin, usdAmount, coinAmount, proofInput, onVerifyPayment, onClose]);
 
   const handleCopy = async () => {
     triggerHaptic('copy');
@@ -52,13 +87,27 @@ export function InvoiceModal({
     setTimeout(() => setCopiedAddr(false), 1800);
   };
 
+  const handleCopyMemo = async () => {
+    if (!memo) return;
+    triggerHaptic('copy');
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(memo);
+      }
+    } catch {
+      // ignore
+    }
+    setCopiedMemo(true);
+    setTimeout(() => setCopiedMemo(false), 1800);
+  };
+
   const handleConfirmClick = async () => {
     setIsVerifying(true);
     setStatusMessage(null);
     triggerHaptic('drill');
 
     try {
-      const res = await onVerifyPayment(coin, usdAmount, coinAmount);
+      const res = await onVerifyPayment(coin, usdAmount, coinAmount, proofInput);
       if (res && res.verified) {
         setStatusMessage({
           type: 'success',
@@ -67,13 +116,14 @@ export function InvoiceModal({
         setTimeout(() => {
           onClose();
           setStatusMessage(null);
+          setProofInput('');
         }, 1600);
       } else {
         setStatusMessage({
           type: 'error',
           text:
             res?.message ||
-            'Payment not detected. Please complete your payment and try again.',
+            'Payment not detected yet. Auto-checking automatically or paste your sender wallet / TX hash below.',
         });
       }
     } catch {
@@ -173,6 +223,32 @@ export function InvoiceModal({
                   <span>{copiedAddr ? 'Copied' : 'Copy'}</span>
                 </button>
               </div>
+            </div>
+
+            {/* Optional Memo / Comment & Sender Proof Input */}
+            <div className="space-y-2">
+              {memo && coin !== 'TRX' && (
+                <div className="flex items-center justify-between gap-2 rounded-xl bg-[#0a0d0e] border border-[#1e292d] px-3 py-1.5">
+                  <div className="text-[11px] text-[#94a3b8]">
+                    Memo (optional): <span className="font-bold text-[#fbbf24]" style={{ fontFamily: 'var(--font-mono), monospace' }}>{memo}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleCopyMemo}
+                    className="px-2 py-1 rounded-md bg-[#1e292d] hover:bg-[#2d3d43] text-[10px] font-bold text-[#fbbf24] cursor-pointer"
+                  >
+                    {copiedMemo ? 'Copied' : 'Copy'}
+                  </button>
+                </div>
+              )}
+              <input
+                type="text"
+                value={proofInput}
+                onChange={(e) => setProofInput(e.target.value)}
+                placeholder="Optional: Paste your Sender Address or TX Hash"
+                className="w-full min-h-[38px] rounded-xl bg-[#0a0d0e] border border-[#1e292d] focus:border-[#f59e0b] px-3 text-[11px] text-white placeholder:text-[#64748b] focus:outline-none"
+                style={{ fontFamily: 'var(--font-mono), monospace' }}
+              />
             </div>
 
             {/* On-Chain Verification Feedback Banner */}
