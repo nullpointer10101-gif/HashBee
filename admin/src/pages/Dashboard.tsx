@@ -152,38 +152,38 @@ export const Dashboard: React.FC<{ token: string; onLogout: () => void }> = ({ t
   const SPIN_TEMPLATES = [
     {
       id: 'short_20_40_50_cash',
-      label: "🔥 💰 Daily Cash: $20 ➔ $4/Day • $30 ➔ $6/Day • $50 ➔ $10/Day",
-      message: "🔥 *{name}, MAKE DAILY CASH ON AUTOPILOT!* 💰\n\n💵 *Invest $20* ➔ *Get $4/Day*\n💎 *Invest $30* ➔ *Get $6/Day*\n👑 *Invest $50* ➔ *Get $10/Day*\n\n👇 *Tap & start earning today:*",
+      label: "🔥 💰 Daily Cash: $20 ➔ $6/Day • $30 ➔ $10.50/Day • $50 ➔ $20/Day",
+      message: "🔥 *{name}, MAKE DAILY CASH ON AUTOPILOT!* 💰\n\n💵 *Invest $20* ➔ *Get $6/Day*\n💎 *Invest $30* ➔ *Get $10.50/Day*\n👑 *Invest $50* ➔ *Get $20/Day*\n\n👇 *Tap & start earning today:*",
       button: "Start Earning Cash ➔",
     },
     {
       id: 'short_vip_50_get_10',
-      label: "👑 🚀 VIP: $50 In ➔ $10.00 Every Day",
-      message: "👑 *$50 IN ➔ $10.00 EVERY DAY!* 🚀\n\nFastest daily payout rig is LIVE ⚡️\n✅ Zero withdrawal fees • Instant *TON / USD₮*\n\n👇 *Lock your $10/day slot:*",
-      button: "Activate $10/Day ➔",
+      label: "👑 🚀 VIP: $50 In ➔ $20.00 Every Day",
+      message: "👑 *$50 IN ➔ $20.00 EVERY DAY!* 🚀\n\nFastest daily payout rig is LIVE ⚡️\n✅ *40% Daily Return* • Instant *TON / USD₮*\n\n👇 *Lock your $20/day slot:*",
+      button: "Activate $20/Day ➔",
     },
     {
       id: 'short_deposit_20_get_4',
-      label: "⚡️ 💸 Turn $20 Into $4.00 Daily",
-      message: "⚡️ *TURN $20 INTO $4.00 DAILY!* 💸\n\nSimple. Verified. Paid every 24H 💎\nCash out anytime to your wallet 🔥\n\n👇 *Launch & start earning now:*",
-      button: "Earn $4/Day Now ➔",
+      label: "⚡️ 💸 Turn $20 Into $6.00 Daily",
+      message: "⚡️ *TURN $20 INTO $6.00 DAILY!* 💸\n\nSimple. Verified. Paid every 24H 💎\nCash out anytime to your wallet 🔥\n\n👇 *Launch & start earning now:*",
+      button: "Earn $6/Day Now ➔",
     },
     {
       id: 'short_instant_cashout_live',
       label: "💸 🎉 Payouts Sent! Vault Is Live",
-      message: "💸 *PAYOUTS SENT! VAULT IS LIVE!* 🎉\n\nMiners cashing out real *TON & USD₮* 24/7 🔥\nStart from *$5* or earn *$10/Day* 🚀\n\n👇 *Claim your spot now:*",
+      message: "💸 *PAYOUTS SENT! VAULT IS LIVE!* 🎉\n\nMiners cashing out real *TON & USD₮* 24/7 🔥\nStart from *$5* or earn *$20/Day* 🚀\n\n👇 *Claim your spot now:*",
       button: "Open Wallet & Earn ➔",
     },
     {
       id: 'short_bonus_plus_daily',
-      label: "🎁 🚀 $0.50 Free Gift + 20% Daily Cash",
-      message: "🎁 *{name}, YOUR BONUS IS WAITING!* 🚀\n\n🪙 *+$0.50 Free Gift* ready inside\n💰 Plus *20% Daily Cash* on $20 / $30 / $50!\n\n👇 *Tap below before it expires:*",
+      label: "🎁 🚀 $0.50 Free Gift + Up to 40% Daily Cash",
+      message: "🎁 *{name}, YOUR BONUS IS WAITING!* 🚀\n\n🪙 *+$0.50 Free Gift* ready inside\n💰 Plus *Up to 40% Daily Cash* on $20 / $30 / $50!\n\n👇 *Tap below before it expires:*",
       button: "Claim & Earn Daily ➔",
     },
     {
       id: 'short_5_gram_starter',
-      label: "💎 🔥 Start With Just $5 Today",
-      message: "💎 *START WITH JUST $5 TODAY!* 🔥\n\nVerify instant payouts in 60 seconds ⚡️\nScale up to *$6/Day* or *$10/Day* anytime 🏆\n\n👇 *Activate your first miner:*",
+      label: "💎 🔥 Start With $5 ($1.25/Day)",
+      message: "💎 *START WITH JUST $5 ($1.25/DAY)!* 🔥\n\nVerify instant payouts in 60 seconds ⚡️\nScale up to *$10.50/Day* or *$20/Day* anytime 🏆\n\n👇 *Activate your first miner:*",
       button: "Start With $5 ➔",
     }
   ]

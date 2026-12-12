@@ -146,7 +146,7 @@ export default function BlackMarketTab({
                       {unit.name}
                     </h3>
                     <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-black tracking-tight">
-                      <span>+${unit.usdPerDay.toFixed(unit.usdPerDay < 0.1 ? 2 : unit.usdPerDay === 0.275 ? 3 : 2)}/day</span>
+                      <span>+${unit.usdPerDay.toFixed(2)}/day</span>
                     </div>
                     <div
                       className="text-[10px] text-[#94a3b8] truncate font-medium tabular-nums"
