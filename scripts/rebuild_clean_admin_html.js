@@ -259,12 +259,12 @@ html = mustReplaceOnce(
 );
 
 // 4. Replace templates with Short Simple Dopamine set (all old templates deleted)
-const templateOptionsHtml = `<option value="short_20_40_50_cash" selected>🔥 💰 Daily Cash: $20 ➔ $8/Day • $30 ➔ $13.50/Day • $50 ➔ $25/Day</option>
-              <option value="short_vip_50_get_10">👑 🚀 VIP: $50 In ➔ $25.00 Every Day</option>
-              <option value="short_deposit_20_get_4">⚡️ 💸 Turn $20 Into $8.00 Daily</option>
-              <option value="short_instant_cashout_live">💸 🎉 Payouts Sent! Vault Is Live</option>
-              <option value="short_bonus_plus_daily">🎁 🚀 $0.50 Free Gift + Up to 50% Daily Cash</option>
-              <option value="short_5_gram_starter">💎 🔥 Start With $5 ($1.75/Day)</option>
+const templateOptionsHtml = `<option value="god_50_double_cash" selected>👑 💥 GOD MODE: $50 ➔ $25/Day (50% Daily)</option>
+              <option value="god_money_printer">🤑 🔥 Turn $20 Into $8/Day Daily</option>
+              <option value="god_5_min_starter">💎 🚀 Start With Just $5 ➔ $1.75/Day</option>
+              <option value="god_live_withdraws">💸 🎉 Payouts Exploding Live (50% ROI)</option>
+              <option value="god_50_percent_jackpot">💥 ✨ 50% Daily Jackpot: $50 ➔ $25/Day</option>
+              <option value="god_gift_plus_50pct">🎁 🥳 $0.50 Gift + Up To 50% Daily</option>
               <option value="custom">✍️ Custom Message</option>`;
 
 html = html.replace(
@@ -279,79 +279,80 @@ html = html.replace(
 // Default autoBroadcastMsg textarea content
 html = html.replace(
   /<textarea id="autoBroadcastMsg"[\s\S]*?<\/textarea>/,
-  `<textarea id="autoBroadcastMsg" class="form-input font-mono" rows="6" style="resize:vertical;" placeholder="Message to automatically send...">🔥 *{name}, MAKE DAILY CASH ON AUTOPILOT!* 💰
+  `<textarea id="autoBroadcastMsg" class="form-input font-mono" rows="6" style="resize:vertical;" placeholder="Message to automatically send...">👑 *{name}, GOD MODE UNLOCKED!* 💥
 
-💵 *Invest $20* ➔ *Get $8/Day*
-💎 *Invest $30* ➔ *Get $13.50/Day*
-👑 *Invest $50* ➔ *Get $25/Day*
+🚀 *Invest $50* ➔ *Get $25/Day* (50% Daily)
+🔥 *Invest $30* ➔ *Get $13.50/Day* (45% Daily)
+⚡️ *Invest $20* ➔ *Get $8/Day* (40% Daily)
 
-👇 *Tap & start earning today:*</textarea>`
+👇 *Double fast — tap & activate:*</textarea>`
 );
 
 const newTemplatesObj = `const HYPE_TEMPLATES = {
-  short_20_40_50_cash: {
-    msg: \`🔥 *{name}, MAKE DAILY CASH ON AUTOPILOT!* 💰
+  god_50_double_cash: {
+    msg: \`👑 *{name}, GOD MODE UNLOCKED!* 💥
 
-💵 *Invest $20* ➔ *Get $8/Day*
-💎 *Invest $30* ➔ *Get $13.50/Day*
-👑 *Invest $50* ➔ *Get $25/Day*
+🚀 *Invest $50* ➔ *Get $25/Day* (50% Daily)
+🔥 *Invest $30* ➔ *Get $13.50/Day* (45% Daily)
+⚡️ *Invest $20* ➔ *Get $8/Day* (40% Daily)
 
-👇 *Tap & start earning today:*\`,
-    btn: 'Start Earning Cash ➔'
+👇 *Double fast — tap & activate:*\`,
+    btn: 'Claim $25/Day Now ➔'
   },
-  short_vip_50_get_10: {
-    msg: \`👑 *$50 IN ➔ $25.00 EVERY DAY!* 🚀
+  god_money_printer: {
+    msg: \`🤑 *TURN $20 INTO $8.00 EVERY DAY!* 🔥
 
-Fastest daily payout rig is LIVE ⚡️
-✅ *50% Daily Return* • Instant *TON / USD₮*
+No waiting. Real *TON / USD₮ / TRX* 💎
+💵 *Double your bag in 2.5 days* ⚡️
 
-👇 *Lock your $25/day slot:*\`,
-    btn: 'Activate $25/Day ➔'
+👇 *Start your miner right now:*\`,
+    btn: 'Make $8/Day Now ➔'
   },
-  short_deposit_20_get_4: {
-    msg: \`⚡️ *TURN $20 INTO $8.00 DAILY!* 💸
+  god_5_min_starter: {
+    msg: \`💎 *{name}, START WITH JUST $5!* 🚀
 
-Simple. Verified. Paid every 24H 💎
-Cash out anytime to your wallet 🔥
+🪙 *$5 In* ➔ *$1.75/Day* (35% Daily)
+💸 Instant cashouts every 24H — zero fees 🔥
 
-👇 *Launch & start earning now:*\`,
-    btn: 'Earn $8/Day Now ➔'
+👇 *Test your first payout now:*\`,
+    btn: 'Start With $5 ➔'
   },
-  short_instant_cashout_live: {
-    msg: \`💸 *PAYOUTS SENT! VAULT IS LIVE!* 🎉
+  god_live_withdraws: {
+    msg: \`💸 *LIVE PAYOUTS EXPLODING RIGHT NOW!* 🎉
 
-Miners cashing out real *TON & USD₮* 24/7 🔥
-Start from *$5* or earn *$25/Day* 🚀
+🏆 Users earning up to *$25.00 EVERY DAY* 💰
+✅ Instant *TON • USD₮ • TRX* withdrawals ⚡️
 
-👇 *Claim your spot now:*\`,
+👇 *Open wallet & cash in today:*\`,
     btn: 'Open Wallet & Earn ➔'
   },
-  short_bonus_plus_daily: {
-    msg: \`🎁 *{name}, YOUR BONUS IS WAITING!* 🚀
+  god_50_percent_jackpot: {
+    msg: \`💥 *50% DAILY RETURN IS LIVE!* ✨
 
-🪙 *+$0.50 Free Gift* ready inside
-💰 Plus *Up to 50% Daily Cash* on $20 / $30 / $50!
+👑 Drop *$50* ➔ Collect *$25/Day* 🤑
+🏦 Payback in *48 HOURS* — pure profit after 🚀
 
-👇 *Tap below before it expires:*\`,
-    btn: 'Claim & Earn Daily ➔'
+👇 *Lock your VIP miner slot:*\`,
+    btn: 'Grab 50% Daily ➔'
   },
-  short_5_gram_starter: {
-    msg: \`💎 *START WITH JUST $5 ($1.75/DAY)!* 🔥
+  god_gift_plus_50pct: {
+    msg: \`🎁 *{name}, DON'T LEAVE FREE CASH!* 🥳
 
-Verify instant payouts in 60 seconds ⚡️
-Scale up to *$13.50/Day* or *$25/Day* anytime 🏆
+🪙 *+$0.50 Starter Gift* ready inside ✨
+💰 Plus *Up to 50% Daily* on $5 / $20 / $30 / $50!
 
-👇 *Activate your first miner:*\`,
-    btn: 'Start With $5 ➔'
+👇 *Tap before the vault closes:*\`,
+    btn: 'Claim & Earn 50% ➔'
   },
   custom: {
     msg: '',
-    btn: 'Start Earning Cash ➔'
+    btn: 'Claim $25/Day Now ➔'
   }
 };`;
 
 html = html.replace(/const HYPE_TEMPLATES = \{[\s\S]*?\n\};/, newTemplatesObj);
-html = html.replace(/HYPE_TEMPLATES\.invest_20_percent_daily/g, 'HYPE_TEMPLATES.short_20_40_50_cash');
+html = html.replace(/HYPE_TEMPLATES\.invest_20_percent_daily/g, 'HYPE_TEMPLATES.god_50_double_cash');
+html = html.replace(/HYPE_TEMPLATES\.short_20_40_50_cash/g, 'HYPE_TEMPLATES.god_50_double_cash');
 
 // 5. Sanity checks: duplicate IDs and valid JS inside <script>
 const ids = [...html.matchAll(/id="([^"]+)"/g)].map(m => m[1]);

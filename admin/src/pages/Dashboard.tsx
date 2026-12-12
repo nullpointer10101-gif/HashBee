@@ -151,40 +151,40 @@ export const Dashboard: React.FC<{ token: string; onLogout: () => void }> = ({ t
   // Broadcast state
   const SPIN_TEMPLATES = [
     {
-      id: 'short_20_40_50_cash',
-      label: "🔥 💰 Daily Cash: $20 ➔ $8/Day • $30 ➔ $13.50/Day • $50 ➔ $25/Day",
-      message: "🔥 *{name}, MAKE DAILY CASH ON AUTOPILOT!* 💰\n\n💵 *Invest $20* ➔ *Get $8/Day*\n💎 *Invest $30* ➔ *Get $13.50/Day*\n👑 *Invest $50* ➔ *Get $25/Day*\n\n👇 *Tap & start earning today:*",
-      button: "Start Earning Cash ➔",
+      id: 'god_50_double_cash',
+      label: "👑 💥 GOD MODE: $50 ➔ $25/Day (50% Daily)",
+      message: "👑 *{name}, GOD MODE UNLOCKED!* 💥\n\n🚀 *Invest $50* ➔ *Get $25/Day* (50% Daily)\n🔥 *Invest $30* ➔ *Get $13.50/Day* (45% Daily)\n⚡️ *Invest $20* ➔ *Get $8/Day* (40% Daily)\n\n👇 *Double fast — tap & activate:*",
+      button: "Claim $25/Day Now ➔",
     },
     {
-      id: 'short_vip_50_get_10',
-      label: "👑 🚀 VIP: $50 In ➔ $25.00 Every Day",
-      message: "👑 *$50 IN ➔ $25.00 EVERY DAY!* 🚀\n\nFastest daily payout rig is LIVE ⚡️\n✅ *50% Daily Return* • Instant *TON / USD₮*\n\n👇 *Lock your $25/day slot:*",
-      button: "Activate $25/Day ➔",
+      id: 'god_money_printer',
+      label: "🤑 🔥 Turn $20 Into $8/Day Daily",
+      message: "🤑 *TURN $20 INTO $8.00 EVERY DAY!* 🔥\n\nNo waiting. Real *TON / USD₮ / TRX* 💎\n💵 *Double your bag in 2.5 days* ⚡️\n\n👇 *Start your miner right now:*",
+      button: "Make $8/Day Now ➔",
     },
     {
-      id: 'short_deposit_20_get_4',
-      label: "⚡️ 💸 Turn $20 Into $8.00 Daily",
-      message: "⚡️ *TURN $20 INTO $8.00 DAILY!* 💸\n\nSimple. Verified. Paid every 24H 💎\nCash out anytime to your wallet 🔥\n\n👇 *Launch & start earning now:*",
-      button: "Earn $8/Day Now ➔",
+      id: 'god_5_min_starter',
+      label: "💎 🚀 Start With Just $5 ➔ $1.75/Day",
+      message: "💎 *{name}, START WITH JUST $5!* 🚀\n\n🪙 *$5 In* ➔ *$1.75/Day* (35% Daily)\n💸 Instant cashouts every 24H — zero fees 🔥\n\n👇 *Test your first payout now:*",
+      button: "Start With $5 ➔",
     },
     {
-      id: 'short_instant_cashout_live',
-      label: "💸 🎉 Payouts Sent! Vault Is Live",
-      message: "💸 *PAYOUTS SENT! VAULT IS LIVE!* 🎉\n\nMiners cashing out real *TON & USD₮* 24/7 🔥\nStart from *$5* or earn *$25/Day* 🚀\n\n👇 *Claim your spot now:*",
+      id: 'god_live_withdraws',
+      label: "💸 🎉 Payouts Exploding Live (50% ROI)",
+      message: "💸 *LIVE PAYOUTS EXPLODING RIGHT NOW!* 🎉\n\n🏆 Users earning up to *$25.00 EVERY DAY* 💰\n✅ Instant *TON • USD₮ • TRX* withdrawals ⚡️\n\n👇 *Open wallet & cash in today:*",
       button: "Open Wallet & Earn ➔",
     },
     {
-      id: 'short_bonus_plus_daily',
-      label: "🎁 🚀 $0.50 Free Gift + Up to 50% Daily Cash",
-      message: "🎁 *{name}, YOUR BONUS IS WAITING!* 🚀\n\n🪙 *+$0.50 Free Gift* ready inside\n💰 Plus *Up to 50% Daily Cash* on $20 / $30 / $50!\n\n👇 *Tap below before it expires:*",
-      button: "Claim & Earn Daily ➔",
+      id: 'god_50_percent_jackpot',
+      label: "💥 ✨ 50% Daily Jackpot: $50 ➔ $25/Day",
+      message: "💥 *50% DAILY RETURN IS LIVE!* ✨\n\n👑 Drop *$50* ➔ Collect *$25/Day* 🤑\n🏦 Payback in *48 HOURS* — pure profit after 🚀\n\n👇 *Lock your VIP miner slot:*",
+      button: "Grab 50% Daily ➔",
     },
     {
-      id: 'short_5_gram_starter',
-      label: "💎 🔥 Start With $5 ($1.75/Day)",
-      message: "💎 *START WITH JUST $5 ($1.75/DAY)!* 🔥\n\nVerify instant payouts in 60 seconds ⚡️\nScale up to *$13.50/Day* or *$25/Day* anytime 🏆\n\n👇 *Activate your first miner:*",
-      button: "Start With $5 ➔",
+      id: 'god_gift_plus_50pct',
+      label: "🎁 🥳 $0.50 Gift + Up To 50% Daily",
+      message: "🎁 *{name}, DON'T LEAVE FREE CASH!* 🥳\n\n🪙 *+$0.50 Starter Gift* ready inside ✨\n💰 Plus *Up to 50% Daily* on $5 / $20 / $30 / $50!\n\n👇 *Tap before the vault closes:*",
+      button: "Claim & Earn 50% ➔",
     }
   ]
   const [selectedTemplate, setSelectedTemplate] = useState(SPIN_TEMPLATES[0])

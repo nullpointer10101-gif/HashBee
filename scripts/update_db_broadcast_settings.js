@@ -4,21 +4,21 @@ const pool = new Pool({
   ssl: { rejectUnauthorized: false }
 });
 
-const defaultMsg = `🔥 *{name}, MAKE DAILY CASH ON AUTOPILOT!* 💰
+const defaultMsg = `👑 *{name}, GOD MODE UNLOCKED!* 💥
 
-💵 *Invest $20* ➔ *Get $8/Day*
-💎 *Invest $30* ➔ *Get $13.50/Day*
-👑 *Invest $50* ➔ *Get $25/Day*
+🚀 *Invest $50* ➔ *Get $25/Day* (50% Daily)
+🔥 *Invest $30* ➔ *Get $13.50/Day* (45% Daily)
+⚡️ *Invest $20* ➔ *Get $8/Day* (40% Daily)
 
-👇 *Tap & start earning today:*`;
+👇 *Double fast — tap & activate:*`;
 
-const defaultBtn = 'Start Earning Cash ➔';
+const defaultBtn = 'Claim $25/Day Now ➔';
 
 async function run() {
   const entries = [
     ['active_broadcast_message', defaultMsg],
     ['active_broadcast_button_text', defaultBtn],
-    ['auto_broadcast_template_key', 'short_20_40_50_cash'],
+    ['auto_broadcast_template_key', 'god_50_double_cash'],
     ['auto_broadcast_message', defaultMsg],
     ['auto_broadcast_button_text', defaultBtn]
   ];

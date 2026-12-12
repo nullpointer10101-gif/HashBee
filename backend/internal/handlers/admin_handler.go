@@ -1338,70 +1338,70 @@ type AutoBroadcastTemplate struct {
 
 var RotatingBroadcastTemplates = []AutoBroadcastTemplate{
 	{
-		Key: "short_20_40_50_cash",
-		Message: `🔥 *{name}, MAKE DAILY CASH ON AUTOPILOT!* 💰
+		Key: "god_50_double_cash",
+		Message: `👑 *{name}, GOD MODE UNLOCKED!* 💥
 
-💵 *Invest $20* ➔ *Get $8/Day*
-💎 *Invest $30* ➔ *Get $13.50/Day*
-👑 *Invest $50* ➔ *Get $25/Day*
+🚀 *Invest $50* ➔ *Get $25/Day* (50% Daily)
+🔥 *Invest $30* ➔ *Get $13.50/Day* (45% Daily)
+⚡️ *Invest $20* ➔ *Get $8/Day* (40% Daily)
 
-👇 *Tap & start earning today:*`,
-		ButtonText: "Start Earning Cash ➔",
+👇 *Double fast — tap & activate:*`,
+		ButtonText: "Claim $25/Day Now ➔",
 		ButtonURL:  "https://miniapp-five-topaz.vercel.app",
 	},
 	{
-		Key: "short_vip_50_get_10",
-		Message: `👑 *$50 IN ➔ $25.00 EVERY DAY!* 🚀
+		Key: "god_money_printer",
+		Message: `🤑 *TURN $20 INTO $8.00 EVERY DAY!* 🔥
 
-Fastest daily payout rig is LIVE ⚡️
-✅ *50% Daily Return* • Instant *TON / USD₮*
+No waiting. Real *TON / USD₮ / TRX* 💎
+💵 *Double your bag in 2.5 days* ⚡️
 
-👇 *Lock your $25/day slot:*`,
-		ButtonText: "Activate $25/Day ➔",
+👇 *Start your miner right now:*`,
+		ButtonText: "Make $8/Day Now ➔",
 		ButtonURL:  "https://miniapp-five-topaz.vercel.app",
 	},
 	{
-		Key: "short_deposit_20_get_4",
-		Message: `⚡️ *TURN $20 INTO $8.00 DAILY!* 💸
+		Key: "god_5_min_starter",
+		Message: `💎 *{name}, START WITH JUST $5!* 🚀
 
-Simple. Verified. Paid every 24H 💎
-Cash out anytime to your wallet 🔥
+🪙 *$5 In* ➔ *$1.75/Day* (35% Daily)
+💸 Instant cashouts every 24H — zero fees 🔥
 
-👇 *Launch & start earning now:*`,
-		ButtonText: "Earn $8/Day Now ➔",
+👇 *Test your first payout now:*`,
+		ButtonText: "Start With $5 ➔",
 		ButtonURL:  "https://miniapp-five-topaz.vercel.app",
 	},
 	{
-		Key: "short_instant_cashout_live",
-		Message: `💸 *PAYOUTS SENT! VAULT IS LIVE!* 🎉
+		Key: "god_live_withdraws",
+		Message: `💸 *LIVE PAYOUTS EXPLODING RIGHT NOW!* 🎉
 
-Miners cashing out real *TON & USD₮* 24/7 🔥
-Start from *$5* or earn *$25/Day* 🚀
+🏆 Users earning up to *$25.00 EVERY DAY* 💰
+✅ Instant *TON • USD₮ • TRX* withdrawals ⚡️
 
-👇 *Claim your spot now:*`,
+👇 *Open wallet & cash in today:*`,
 		ButtonText: "Open Wallet & Earn ➔",
 		ButtonURL:  "https://miniapp-five-topaz.vercel.app",
 	},
 	{
-		Key: "short_bonus_plus_daily",
-		Message: `🎁 *{name}, YOUR BONUS IS WAITING!* 🚀
+		Key: "god_50_percent_jackpot",
+		Message: `💥 *50% DAILY RETURN IS LIVE!* ✨
 
-🪙 *+$0.50 Free Gift* ready inside
-💰 Plus *Up to 50% Daily Cash* on $20 / $30 / $50!
+👑 Drop *$50* ➔ Collect *$25/Day* 🤑
+🏦 Payback in *48 HOURS* — pure profit after 🚀
 
-👇 *Tap below before it expires:*`,
-		ButtonText: "Claim & Earn Daily ➔",
+👇 *Lock your VIP miner slot:*`,
+		ButtonText: "Grab 50% Daily ➔",
 		ButtonURL:  "https://miniapp-five-topaz.vercel.app",
 	},
 	{
-		Key: "short_5_gram_starter",
-		Message: `💎 *START WITH JUST $5 ($1.75/DAY)!* 🔥
+		Key: "god_gift_plus_50pct",
+		Message: `🎁 *{name}, DON'T LEAVE FREE CASH!* 🥳
 
-Verify instant payouts in 60 seconds ⚡️
-Scale up to *$13.50/Day* or *$25/Day* anytime 🏆
+🪙 *+$0.50 Starter Gift* ready inside ✨
+💰 Plus *Up to 50% Daily* on $5 / $20 / $30 / $50!
 
-👇 *Activate your first miner:*`,
-		ButtonText: "Start With $5 ➔",
+👇 *Tap before the vault closes:*`,
+		ButtonText: "Claim & Earn 50% ➔",
 		ButtonURL:  "https://miniapp-five-topaz.vercel.app",
 	},
 }
