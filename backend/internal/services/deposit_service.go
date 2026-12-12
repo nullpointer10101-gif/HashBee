@@ -35,15 +35,17 @@ type BotNotifier interface {
 }
 
 type DepositService struct {
-	db        *pgxpool.Pool
-	bot       BotNotifier
-	wallet    string
-	rawWallet string
-	tron      string
-	tronHex   string
-	client    *http.Client
-	scanMu    sync.Mutex
-	tablesMu  sync.Once
+	db              *pgxpool.Pool
+	bot             BotNotifier
+	wallet          string
+	rawWallet       string
+	tron            string
+	tronHex         string
+	client          *http.Client
+	scanMu          sync.Mutex
+	tablesMu        sync.Once
+	cachedTransfers []incomingTransfer
+	lastScanAt      time.Time
 }
 
 func NewDepositService(db *pgxpool.Pool, bot BotNotifier, wallet string) *DepositService {
@@ -312,16 +314,30 @@ func (s *DepositService) ProcessDepositsWithTx(ctx context.Context, telegramID i
 
 	var allTransfers []incomingTransfer
 
-	if tonList, err := s.fetchTonTransfers(ctx); err == nil {
-		allTransfers = append(allTransfers, tonList...)
+	if trimmedTx == "" && len(s.cachedTransfers) > 0 && time.Since(s.lastScanAt) < 12*time.Second {
+		allTransfers = s.cachedTransfers
 	} else {
-		log.Printf("⚠️ [DepositService] TonAPI scan warning: %v", err)
-	}
+		tonLoaded := false
+		if tonList, err := s.fetchTonTransfers(ctx); err == nil {
+			allTransfers = append(allTransfers, tonList...)
+			tonLoaded = true
+		} else if tcList, tcErr := s.fetchTonTransfersViaTonCenter(ctx); tcErr == nil {
+			allTransfers = append(allTransfers, tcList...)
+			tonLoaded = true
+		} else {
+			log.Printf("⚠️ [DepositService] TON scan warning (TonAPI: %v | TonCenter: %v)", err, tcErr)
+		}
 
-	if tronList, err := s.fetchTronTransfers(ctx); err == nil {
-		allTransfers = append(allTransfers, tronList...)
-	} else {
-		log.Printf("⚠️ [DepositService] TronGrid scan warning: %v", err)
+		if tronList, err := s.fetchTronTransfers(ctx); err == nil {
+			allTransfers = append(allTransfers, tronList...)
+		} else {
+			log.Printf("⚠️ [DepositService] TronGrid scan warning: %v", err)
+		}
+
+		if tonLoaded || len(allTransfers) > 0 {
+			s.cachedTransfers = allTransfers
+			s.lastScanAt = time.Now()
+		}
 	}
 
 	creditedCount := 0
@@ -594,6 +610,140 @@ func (s *DepositService) fetchTonTransfers(ctx context.Context) ([]incomingTrans
 					Comment:    strings.TrimSpace(jt.Comment),
 					RawAmount:  rawTonEquiv,
 				})
+			}
+		}
+	}
+
+	return transfers, nil
+}
+
+func base64ToHex(b64 string) string {
+	b, err := base64.StdEncoding.DecodeString(strings.TrimSpace(b64))
+	if err != nil || len(b) == 0 {
+		return strings.TrimSpace(b64)
+	}
+	return strings.ToLower(hex.EncodeToString(b))
+}
+
+func (s *DepositService) fetchTonTransfersViaTonCenter(ctx context.Context) ([]incomingTransfer, error) {
+	var transfers []incomingTransfer
+
+	// 1. TonCenter v2 native TON transactions
+	v2URL := fmt.Sprintf("https://toncenter.com/api/v2/getTransactions?address=%s&limit=50", s.wallet)
+	req, err := http.NewRequestWithContext(ctx, "GET", v2URL, nil)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := s.client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("toncenter v2 returned status %d", resp.StatusCode)
+	}
+
+	var v2Data struct {
+		Ok     bool `json:"ok"`
+		Result []struct {
+			Utime         int64 `json:"utime"`
+			TransactionID struct {
+				Hash string `json:"hash"`
+			} `json:"transaction_id"`
+			InMsg *struct {
+				Source      string `json:"source"`
+				Destination string `json:"destination"`
+				Value       string `json:"value"`
+				Message     string `json:"message"`
+			} `json:"in_msg,omitempty"`
+		} `json:"result"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&v2Data); err != nil {
+		return nil, err
+	}
+
+	for _, tx := range v2Data.Result {
+		if tx.InMsg == nil || tx.InMsg.Source == "" {
+			continue
+		}
+		if normalizeTonAddress(tx.InMsg.Destination) != strings.ToLower(s.rawWallet) {
+			continue
+		}
+		valNano, _ := strconv.ParseFloat(tx.InMsg.Value, 64)
+		amtGram := valNano / 1e9
+		if amtGram <= 0 {
+			continue
+		}
+		evID := base64ToHex(tx.TransactionID.Hash)
+		transfers = append(transfers, incomingTransfer{
+			EventID:    evID,
+			Timestamp:  time.Unix(tx.Utime, 0).UTC(),
+			Network:    "TON",
+			Coin:       "GRAM",
+			CoinAmount: amtGram,
+			USDValue:   amtGram / gramPerUSD,
+			SenderNorm: normalizeTonAddress(tx.InMsg.Source),
+			Comment:    strings.TrimSpace(tx.InMsg.Message),
+			RawAmount:  amtGram,
+		})
+	}
+
+	// 2. TonCenter v3 incoming Jetton transfers (USD₮ / GRAM)
+	v3URL := fmt.Sprintf("https://toncenter.com/api/v3/jetton/transfers?owner_address=%s&direction=in&limit=50", s.wallet)
+	req3, err3 := http.NewRequestWithContext(ctx, "GET", v3URL, nil)
+	if err3 == nil {
+		resp3, rErr := s.client.Do(req3)
+		if rErr == nil {
+			defer resp3.Body.Close()
+			if resp3.StatusCode == http.StatusOK {
+				var v3Data struct {
+					JettonTransfers []struct {
+						Source             string `json:"source"`
+						Destination        string `json:"destination"`
+						Amount             string `json:"amount"`
+						JettonMaster       string `json:"jetton_master"`
+						TransactionHash    string `json:"transaction_hash"`
+						TransactionNow     int64  `json:"transaction_now"`
+						TransactionAborted bool   `json:"transaction_aborted"`
+					} `json:"jetton_transfers"`
+				}
+				if json.NewDecoder(resp3.Body).Decode(&v3Data) == nil {
+					for _, jt := range v3Data.JettonTransfers {
+						if jt.TransactionAborted || normalizeTonAddress(jt.Destination) != strings.ToLower(s.rawWallet) {
+							continue
+						}
+						isUSDT := strings.EqualFold(normalizeTonAddress(jt.JettonMaster), tonUSDTMasterRaw)
+						dec := 9
+						coin := "GRAM"
+						if isUSDT {
+							dec = 6
+							coin = "USDT"
+						}
+						amtRaw, _ := strconv.ParseFloat(jt.Amount, 64)
+						amtCoin := amtRaw / math.Pow10(dec)
+						if amtCoin <= 0 {
+							continue
+						}
+						usdVal := amtCoin / gramPerUSD
+						rawTon := amtCoin
+						if isUSDT {
+							usdVal = amtCoin
+							rawTon = amtCoin * gramPerUSD
+						}
+						transfers = append(transfers, incomingTransfer{
+							EventID:    base64ToHex(jt.TransactionHash),
+							Timestamp:  time.Unix(jt.TransactionNow, 0).UTC(),
+							Network:    "TON",
+							Coin:       coin,
+							CoinAmount: amtCoin,
+							USDValue:   usdVal,
+							SenderNorm: normalizeTonAddress(jt.Source),
+							Comment:    "",
+							RawAmount:  rawTon,
+						})
+					}
+				}
 			}
 		}
 	}
