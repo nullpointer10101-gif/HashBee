@@ -92,6 +92,15 @@ func (s *DepositService) ensureTables(ctx context.Context) {
 				created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 			);
 			CREATE INDEX IF NOT EXISTS idx_user_deposit_senders_tg ON user_deposit_senders(telegram_id);
+
+			CREATE TABLE IF NOT EXISTS credited_chain_transfers (
+				fingerprint TEXT PRIMARY KEY,
+				event_id TEXT NOT NULL DEFAULT '',
+				telegram_id BIGINT NOT NULL,
+				coin TEXT NOT NULL DEFAULT '',
+				coin_amount NUMERIC(18,6) NOT NULL DEFAULT 0,
+				created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+			);
 		`)
 		if err != nil {
 			log.Printf("⚠️ [DepositService] ensureTables warning: %v", err)
@@ -298,6 +307,10 @@ func (s *DepositService) ProcessDepositsForUser(ctx context.Context, telegramID 
 	return s.ProcessDepositsWithTx(ctx, telegramID, senderAddress, "")
 }
 
+func transferFingerprint(tr incomingTransfer) string {
+	return fmt.Sprintf("%s|%s|%s|%.6f|%d", tr.Network, tr.SenderNorm, tr.Coin, tr.CoinAmount, tr.Timestamp.Unix())
+}
+
 // ProcessDepositsWithTx scans TON + TRON and resolves transfers via memo, saved wallet, txHash, or pending invoices
 func (s *DepositService) ProcessDepositsWithTx(ctx context.Context, telegramID int64, senderAddress, txHash string) (int, error) {
 	s.scanMu.Lock()
@@ -314,7 +327,7 @@ func (s *DepositService) ProcessDepositsWithTx(ctx context.Context, telegramID i
 
 	var allTransfers []incomingTransfer
 
-	if trimmedTx == "" && len(s.cachedTransfers) > 0 && time.Since(s.lastScanAt) < 12*time.Second {
+	if trimmedTx == "" && len(s.cachedTransfers) > 0 && time.Since(s.lastScanAt) < 25*time.Second {
 		allTransfers = s.cachedTransfers
 	} else {
 		tonLoaded := false
@@ -424,9 +437,13 @@ func (s *DepositService) ProcessDepositsWithTx(ctx context.Context, telegramID i
 			continue
 		}
 
-		// Skip already-credited transactions immediately before querying user resolution
+		// Skip already-credited transactions immediately (check both event hash AND canonical on-chain fingerprint)
 		var existingTx string
 		if err := s.db.QueryRow(ctx, "SELECT id FROM transactions WHERE idempotency_key = $1", tr.EventID).Scan(&existingTx); err == nil {
+			continue
+		}
+		var existingFp string
+		if err := s.db.QueryRow(ctx, "SELECT fingerprint FROM credited_chain_transfers WHERE fingerprint = $1", transferFingerprint(tr)).Scan(&existingFp); err == nil {
 			continue
 		}
 
@@ -802,7 +819,8 @@ func (s *DepositService) fetchTronTransfers(ctx context.Context) ([]incomingTran
 		}
 	}
 
-	// 2. TRC20 USDT incoming transfers
+	// 2. TRC20 USDT incoming transfers (brief delay prevents TronGrid 429)
+	time.Sleep(400 * time.Millisecond)
 	urlTRC20 := fmt.Sprintf("https://api.trongrid.io/v1/accounts/%s/transactions/trc20?only_to=true&limit=50", s.tron)
 	req2, err := http.NewRequestWithContext(ctx, "GET", urlTRC20, nil)
 	if err == nil {
@@ -1168,6 +1186,19 @@ func (s *DepositService) creditUserDeposit(ctx context.Context, telegramID int64
 	var existingTx string
 	err = tx.QueryRow(ctx, "SELECT id FROM transactions WHERE idempotency_key = $1", tr.EventID).Scan(&existingTx)
 	if err == nil {
+		return false, nil
+	}
+
+	// Atomically claim canonical on-chain fingerprint so TonAPI/TonCenter hash aliases never double-credit
+	var claimedFp string
+	fp := transferFingerprint(tr)
+	err = tx.QueryRow(ctx, `
+		INSERT INTO credited_chain_transfers (fingerprint, event_id, telegram_id, coin, coin_amount)
+		VALUES ($1, $2, $3, $4, $5)
+		ON CONFLICT (fingerprint) DO NOTHING
+		RETURNING fingerprint
+	`, fp, tr.EventID, telegramID, tr.Coin, tr.CoinAmount).Scan(&claimedFp)
+	if err != nil {
 		return false, nil
 	}
 
