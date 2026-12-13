@@ -259,7 +259,8 @@ html = mustReplaceOnce(
 );
 
 // 4. Replace templates with Short Simple Dopamine set (all old templates deleted)
-const templateOptionsHtml = `<option value="god_50_double_cash" selected>👑 💥 GOD MODE: $50 ➔ $25/Day (50% Daily)</option>
+const templateOptionsHtml = `<option value="god_free_withdraw_10d_ads" selected>🎉 💸 FREE LIFETIME WITHDRAW: 10-Day Daily Ads Challenge</option>
+              <option value="god_50_double_cash">👑 💥 GOD MODE: $50 ➔ $25/Day (50% Daily)</option>
               <option value="god_money_printer">🤑 🔥 Turn $20 Into $8/Day Daily</option>
               <option value="god_5_min_starter">💎 🚀 Start With Just $5 ➔ $1.75/Day</option>
               <option value="god_live_withdraws">💸 🎉 Payouts Exploding Live (50% ROI)</option>
@@ -279,16 +280,26 @@ html = html.replace(
 // Default autoBroadcastMsg textarea content
 html = html.replace(
   /<textarea id="autoBroadcastMsg"[\s\S]*?<\/textarea>/,
-  `<textarea id="autoBroadcastMsg" class="form-input font-mono" rows="6" style="resize:vertical;" placeholder="Message to automatically send...">👑 *{name}, GOD MODE UNLOCKED!* 💥
+  `<textarea id="autoBroadcastMsg" class="form-input font-mono" rows="6" style="resize:vertical;" placeholder="Message to automatically send...">🎉 *{name}, HUGE NEWS FOR ALL MINERS!* 🔥
 
-🚀 *Invest $50* ➔ *Get $25/Day* (50% Daily)
-🔥 *Invest $30* ➔ *Get $13.50/Day* (45% Daily)
-⚡️ *Invest $20* ➔ *Get $8/Day* (40% Daily)
+💸 *UNLOCK FREE LIFETIME WITHDRAWALS!* 💎
+✅ Just complete *Daily Ads for 10 Continuous Days* 🚀
+⚡️ Or grab any *$5+ Miner* to withdraw *INSTANTLY* + earn *35%–50%/Day*! 💰
 
-👇 *Double fast — tap & activate:*</textarea>`
+👇 *Start your 10-day streak right now:*</textarea>`
 );
 
 const newTemplatesObj = `const HYPE_TEMPLATES = {
+  god_free_withdraw_10d_ads: {
+    msg: \`🎉 *{name}, HUGE NEWS FOR ALL MINERS!* 🔥
+
+💸 *UNLOCK FREE LIFETIME WITHDRAWALS!* 💎
+✅ Just complete *Daily Ads for 10 Continuous Days* 🚀
+⚡️ Or grab any *$5+ Miner* to withdraw *INSTANTLY* + earn *35%–50%/Day*! 💰
+
+👇 *Start your 10-day streak right now:*\`,
+    btn: 'Unlock Free Withdrawals ➔'
+  },
   god_50_double_cash: {
     msg: \`👑 *{name}, GOD MODE UNLOCKED!* 💥
 

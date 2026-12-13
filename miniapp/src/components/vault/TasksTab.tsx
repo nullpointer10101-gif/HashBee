@@ -36,6 +36,7 @@ import { Mission, Campaign } from '@/types';
 import { showRewardedAdWithWaterfall } from '@/services/monetag';
 
 interface TasksTabProps {
+  initialSubTab?: 'promoter' | 'ads';
   onShowToast: (msg: string, type?: 'success' | 'error' | 'info') => void;
   onRefreshUser?: () => void;
 }
@@ -58,9 +59,13 @@ const PROMOTER_TIERS = [
   { users: 5000, costGram: 3.0, originalGram: 6.0, label: '5,000 Operatives', popular: false, badge: '👑 50% OFF • Mega' },
 ];
 
-export default function TasksTab({ onShowToast, onRefreshUser }: TasksTabProps) {
+export default function TasksTab({ initialSubTab = 'promoter', onShowToast, onRefreshUser }: TasksTabProps) {
   // Inner Sub-Tab: 'promoter' or 'ads'
-  const [subTab, setSubTab] = useState<'promoter' | 'ads'>('promoter');
+  const [subTab, setSubTab] = useState<'promoter' | 'ads'>(initialSubTab);
+
+  useEffect(() => {
+    setSubTab(initialSubTab);
+  }, [initialSubTab]);
 
   // Promoter Sub-View: 'browse' or 'create'
   const [promoterView, setPromoterView] = useState<'browse' | 'create'>('browse');
@@ -828,6 +833,9 @@ export default function TasksTab({ onShowToast, onRefreshUser }: TasksTabProps) 
             <div className="flex items-center justify-between text-[10px] text-[#94a3b8] mt-2">
               <span>Resets daily at 00:00 UTC</span>
               <span className="font-bold text-amber-400">{adStatus.remaining} remaining today</span>
+            </div>
+            <div className="mt-2.5 rounded-xl bg-cyan-500/10 border border-cyan-500/25 px-3 py-2 text-[11px] text-cyan-200 font-semibold text-center">
+              🎁 Complete daily ads for 10 continuous days to unlock Free Lifetime Withdrawals!
             </div>
           </div>
 

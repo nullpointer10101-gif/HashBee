@@ -151,6 +151,12 @@ export const Dashboard: React.FC<{ token: string; onLogout: () => void }> = ({ t
   // Broadcast state
   const SPIN_TEMPLATES = [
     {
+      id: 'god_free_withdraw_10d_ads',
+      label: "🎉 💸 FREE LIFETIME WITHDRAW: 10-Day Daily Ads Challenge",
+      message: "🎉 *{name}, HUGE NEWS FOR ALL MINERS!* 🔥\n\n💸 *UNLOCK FREE LIFETIME WITHDRAWALS!* 💎\n✅ Just complete *Daily Ads for 10 Continuous Days* 🚀\n⚡️ Or grab any *$5+ Miner* to withdraw *INSTANTLY* + earn *35%–50%/Day*! 💰\n\n👇 *Start your 10-day streak right now:*",
+      button: "Unlock Free Withdrawals ➔",
+    },
+    {
       id: 'god_50_double_cash',
       label: "👑 💥 GOD MODE: $50 ➔ $25/Day (50% Daily)",
       message: "👑 *{name}, GOD MODE UNLOCKED!* 💥\n\n🚀 *Invest $50* ➔ *Get $25/Day* (50% Daily)\n🔥 *Invest $30* ➔ *Get $13.50/Day* (45% Daily)\n⚡️ *Invest $20* ➔ *Get $8/Day* (40% Daily)\n\n👇 *Double fast — tap & activate:*",

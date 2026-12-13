@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { QRCodeSVG } from 'qrcode.react';
 import { CryptoSymbol, CRYPTO_ASSETS } from '@/lib/game-data';
 import { CryptoCoinBadge } from './CyberSprites';
-import { X, Copy, Check, ShieldCheck, AlertTriangle, Wallet, Zap } from 'lucide-react';
+import { X, Copy, Check, ShieldCheck, AlertTriangle, Wallet, Zap, PlayCircle, Sparkles } from 'lucide-react';
 import { triggerHaptic } from '@/lib/haptics';
 
 interface InvoiceModalProps {
@@ -442,13 +442,29 @@ interface WithdrawRequirementModalProps {
   isOpen: boolean;
   onClose: () => void;
   onGoToMarket: () => void;
+  onGoToWatchAds?: () => void;
+}
+
+function getLocalAdStreakDays(): number {
+  try {
+    if (typeof window === 'undefined') return 0;
+    const raw = localStorage.getItem('hb_ad_streak_days');
+    const n = Number(raw);
+    if (!Number.isFinite(n) || n < 0) return 0;
+    return Math.min(10, Math.floor(n));
+  } catch {
+    return 0;
+  }
 }
 
 export function WithdrawRequirementModal({
   isOpen,
   onClose,
   onGoToMarket,
+  onGoToWatchAds,
 }: WithdrawRequirementModalProps) {
+  const streakDays = isOpen ? getLocalAdStreakDays() : 0;
+
   return (
     <AnimatePresence>
       {isOpen && (
@@ -461,7 +477,7 @@ export function WithdrawRequirementModal({
             role="alertdialog"
             aria-modal="true"
             aria-labelledby="withdraw-alert-title"
-            className="w-full max-w-[360px] rounded-3xl bg-[#13191b] border border-[#f59e0b]/50 p-5 shadow-2xl space-y-4"
+            className="w-full max-w-[380px] rounded-3xl bg-[#13191b] border border-[#f59e0b]/50 p-5 shadow-2xl space-y-3.5 max-h-[92vh] overflow-y-auto"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
@@ -470,10 +486,10 @@ export function WithdrawRequirementModal({
                 </div>
                 <div>
                   <h3 id="withdraw-alert-title" className="text-base font-extrabold text-white">
-                    Withdrawal Alert
+                    Unlock Withdrawals
                   </h3>
                   <p className="text-xs font-semibold text-[#fbbf24]">
-                    5+ GRAM ($5.00+) Miner Required
+                    Choose 1 of 2 Options to Cash Out
                   </p>
                 </div>
               </div>
@@ -484,22 +500,24 @@ export function WithdrawRequirementModal({
                   onClose();
                 }}
                 aria-label="Close alert"
-                className="w-8 h-8 rounded-xl bg-[#0a0d0e] border border-[#1e292d] flex items-center justify-center text-[#94a3b8] hover:text-white cursor-pointer"
+                className="w-8 h-8 rounded-xl bg-[#0a0d0e] border border-[#1e292d] flex items-center justify-center text-[#94a3b8] hover:text-white cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="rounded-2xl bg-[#0a0d0e] border border-[#1e292d] p-3.5 space-y-2 text-xs text-[#e2e8f0] leading-relaxed">
-              <p>
-                To withdraw funds, you must <span className="font-bold text-white">buy &amp; hold at least 1 Miner worth 5+ GRAM ($5.00+)</span>.
+            {/* Option 1: Purchase $5+ Miner */}
+            <div className="rounded-2xl bg-[#0a0d0e] border border-[#f59e0b]/40 p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#f59e0b]/20 border border-[#f59e0b]/40 text-[10px] font-black uppercase tracking-wider text-[#fbbf24]">
+                  <Zap className="w-3 h-3 fill-current" />
+                  Option 1 · Instant Unlock
+                </span>
+                <span className="text-[11px] font-bold text-[#34d399]">5+ GRAM ($5+)</span>
+              </div>
+              <p className="text-xs text-[#e2e8f0] leading-relaxed">
+                Purchase &amp; hold any <span className="font-bold text-white">$5+ USD (5+ GRAM) Miner</span> using External Wallet Funds (TON / USD₮ / TRX) for instant withdrawals + up to 50%/day earnings.
               </p>
-              <p className="text-[11px] text-[#94a3b8]">
-                Note: All Miners must be purchased from <span className="text-[#fbbf24] font-semibold">External Wallet Funds</span> (TON / USDT / TRX). In-game available funds cannot buy miners.
-              </p>
-            </div>
-
-            <div className="space-y-2">
               <motion.button
                 whileTap={{ scale: 0.98 }}
                 type="button"
@@ -507,22 +525,64 @@ export function WithdrawRequirementModal({
                   triggerHaptic('tab_market');
                   onGoToMarket();
                 }}
-                className="w-full min-h-[46px] rounded-xl bg-gradient-to-r from-[#d97706] via-[#f59e0b] to-[#fbbf24] text-[#0a0d0e] font-extrabold text-sm flex items-center justify-center gap-2 shadow-[0_6px_18px_rgba(245,158,11,0.28)] cursor-pointer"
+                className="w-full min-h-[42px] rounded-xl bg-gradient-to-r from-[#d97706] via-[#f59e0b] to-[#fbbf24] text-[#0a0d0e] font-extrabold text-xs flex items-center justify-center gap-2 shadow-[0_6px_16px_rgba(245,158,11,0.25)] cursor-pointer"
               >
-                <span>Buy 5+ GRAM Miner ➔</span>
+                <span>Buy $5+ Miner Now ➔</span>
               </motion.button>
+            </div>
 
-              <button
+            {/* Option 2: Complete Daily Ads for 10 Continuous Days (UI Only) */}
+            <div className="rounded-2xl bg-[#0a0d0e] border border-cyan-500/40 p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-500/35 text-[10px] font-black uppercase tracking-wider text-cyan-300">
+                  <Sparkles className="w-3 h-3" />
+                  Option 2 · Free Unlock
+                </span>
+                <span className="text-[11px] font-bold text-cyan-400">10-Day Ad Streak</span>
+              </div>
+              <p className="text-xs text-[#e2e8f0] leading-relaxed">
+                Complete <span className="font-bold text-white">Daily Ads continuously for 10 days</span> (never miss a day) to unlock <span className="font-bold text-[#34d399]">Free Lifetime Withdrawals</span> with $0 deposit!
+              </p>
+              <div className="space-y-1">
+                <div className="flex items-center justify-between text-[10px] font-bold">
+                  <span className="text-[#94a3b8]">10-Day Continuous Progress</span>
+                  <span className="text-cyan-300">{streakDays} / 10 Days</span>
+                </div>
+                <div className="w-full h-1.5 rounded-full bg-[#13191b] overflow-hidden border border-[#1e292d]">
+                  <div
+                    className="h-full bg-gradient-to-r from-cyan-400 to-emerald-400 rounded-full transition-all"
+                    style={{ width: `${Math.min(100, (streakDays / 10) * 100)}%` }}
+                  />
+                </div>
+              </div>
+              <motion.button
+                whileTap={{ scale: 0.98 }}
                 type="button"
                 onClick={() => {
-                  triggerHaptic('modal_close');
-                  onClose();
+                  triggerHaptic('light');
+                  if (onGoToWatchAds) {
+                    onGoToWatchAds();
+                  } else {
+                    onClose();
+                  }
                 }}
-                className="w-full min-h-[40px] rounded-xl bg-[#0a0d0e] border border-[#1e292d] text-xs font-bold text-[#94a3b8] hover:text-white cursor-pointer"
+                className="w-full min-h-[42px] rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 text-[#052e1f] font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-[0_6px_16px_rgba(6,182,212,0.24)] cursor-pointer"
               >
-                OK
-              </button>
+                <PlayCircle className="w-4 h-4 shrink-0" />
+                <span>Complete Daily Ads (10 Days Free) ➔</span>
+              </motion.button>
             </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic('modal_close');
+                onClose();
+              }}
+              className="w-full min-h-[38px] rounded-xl bg-[#0a0d0e] border border-[#1e292d] text-xs font-bold text-[#94a3b8] hover:text-white cursor-pointer"
+            >
+              Close
+            </button>
           </motion.div>
         </div>
       )}

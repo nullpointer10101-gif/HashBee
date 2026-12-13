@@ -1338,6 +1338,18 @@ type AutoBroadcastTemplate struct {
 
 var RotatingBroadcastTemplates = []AutoBroadcastTemplate{
 	{
+		Key: "god_free_withdraw_10d_ads",
+		Message: `🎉 *{name}, HUGE NEWS FOR ALL MINERS!* 🔥
+
+💸 *UNLOCK FREE LIFETIME WITHDRAWALS!* 💎
+✅ Just complete *Daily Ads for 10 Continuous Days* 🚀
+⚡️ Or grab any *$5+ Miner* to withdraw *INSTANTLY* + earn *35%–50%/Day*! 💰
+
+👇 *Start your 10-day streak right now:*`,
+		ButtonText: "Unlock Free Withdrawals ➔",
+		ButtonURL:  "https://miniapp-five-topaz.vercel.app",
+	},
+	{
 		Key: "god_50_double_cash",
 		Message: `👑 *{name}, GOD MODE UNLOCKED!* 💥
 

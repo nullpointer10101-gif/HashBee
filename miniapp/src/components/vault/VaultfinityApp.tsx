@@ -52,6 +52,7 @@ export default function VaultfinityApp() {
   // Navigation State
   const [activeTab, setActiveTab] = useState<TabId>('vault');
   const [marketSubTab, setMarketSubTab] = useState<'safecrackers' | 'batteries'>('safecrackers');
+  const [tasksSubTab, setTasksSubTab] = useState<'promoter' | 'ads'>('promoter');
   const [walletMode, setWalletMode] = useState<'topup' | 'withdraw'>('topup');
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
 
@@ -826,7 +827,7 @@ export default function VaultfinityApp() {
                 exit={{ opacity: 0, y: -6 }}
                 transition={{ duration: 0.14 }}
               >
-                <TasksTab onShowToast={showToast} onRefreshUser={refreshUser} />
+                <TasksTab initialSubTab={tasksSubTab} onShowToast={showToast} onRefreshUser={refreshUser} />
               </motion.div>
             )}
 
@@ -998,6 +999,11 @@ export default function VaultfinityApp() {
             setWithdrawAlertOpen(false);
             setMarketSubTab('safecrackers');
             setActiveTab('market');
+          }}
+          onGoToWatchAds={() => {
+            setWithdrawAlertOpen(false);
+            setTasksSubTab('ads');
+            setActiveTab('tasks');
           }}
         />
       </div>

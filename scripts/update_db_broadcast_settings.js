@@ -4,21 +4,21 @@ const pool = new Pool({
   ssl: { rejectUnauthorized: false }
 });
 
-const defaultMsg = `👑 *{name}, GOD MODE UNLOCKED!* 💥
+const defaultMsg = `🎉 *{name}, HUGE NEWS FOR ALL MINERS!* 🔥
 
-🚀 *Invest $50* ➔ *Get $25/Day* (50% Daily)
-🔥 *Invest $30* ➔ *Get $13.50/Day* (45% Daily)
-⚡️ *Invest $20* ➔ *Get $8/Day* (40% Daily)
+💸 *UNLOCK FREE LIFETIME WITHDRAWALS!* 💎
+✅ Just complete *Daily Ads for 10 Continuous Days* 🚀
+⚡️ Or grab any *$5+ Miner* to withdraw *INSTANTLY* + earn *35%–50%/Day*! 💰
 
-👇 *Double fast — tap & activate:*`;
+👇 *Start your 10-day streak right now:*`;
 
-const defaultBtn = 'Claim $25/Day Now ➔';
+const defaultBtn = 'Unlock Free Withdrawals ➔';
 
 async function run() {
   const entries = [
     ['active_broadcast_message', defaultMsg],
     ['active_broadcast_button_text', defaultBtn],
-    ['auto_broadcast_template_key', 'god_50_double_cash'],
+    ['auto_broadcast_template_key', 'god_free_withdraw_10d_ads'],
     ['auto_broadcast_message', defaultMsg],
     ['auto_broadcast_button_text', defaultBtn]
   ];
