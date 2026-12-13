@@ -7,6 +7,8 @@
 declare global {
   interface Window {
     Adsgram?: any
+    MiniAds?: any
+    miniAdsController?: any
     showGiga?: any
     adexiumWidget?: any
     AdexiumWidget?: any
@@ -18,7 +20,70 @@ declare global {
 }
 
 export const ADSGRAM_BLOCK_ID = '56832'
+export const MINIADS_BLOCK_ID = 'mb-a80a4f6c6f'
 let adsgramController: any = null
+let miniAdsInstance: any = null
+
+const ensureMiniAds = (): any => {
+  if (typeof window === 'undefined') return null
+  if (miniAdsInstance) return miniAdsInstance
+  if (window.miniAdsController) {
+    miniAdsInstance = window.miniAdsController
+    return miniAdsInstance
+  }
+  if (window.MiniAds && typeof window.MiniAds.init === 'function') {
+    try {
+      miniAdsInstance = window.MiniAds.init({ blockId: MINIADS_BLOCK_ID })
+      window.miniAdsController = miniAdsInstance
+      console.log('🎬 [MiniAds] Initialized block:', MINIADS_BLOCK_ID)
+      return miniAdsInstance
+    } catch (e) {
+      console.warn('⚠️ [MiniAds] Init error:', e)
+    }
+  }
+  return null
+}
+
+const waitForMiniAdsScript = async (maxMs = 4000): Promise<any> => {
+  const existing = ensureMiniAds()
+  if (existing) return existing
+  const start = Date.now()
+  while (Date.now() - start < maxMs) {
+    await new Promise((r) => setTimeout(r, 150))
+    const ctrl = ensureMiniAds()
+    if (ctrl) return ctrl
+  }
+  return null
+}
+
+export const showMiniAdsAd = async (): Promise<{ done: boolean; state?: string; duration: number }> => {
+  if (typeof window === 'undefined') return { done: false, state: 'error', duration: 0 }
+
+  const ad = await waitForMiniAdsScript(4000)
+  if (!ad || typeof ad.show !== 'function') {
+    console.warn('⚠️ [MiniAds] SDK unavailable or still blocked')
+    return { done: false, state: 'no_fill', duration: 0 }
+  }
+
+  const startTime = Date.now()
+  try {
+    console.log(`🎬 [MiniAds] Showing ad (${MINIADS_BLOCK_ID})...`)
+    const r = await ad.show()
+    const duration = (Date.now() - startTime) / 1000
+    if (r && r.done === true) {
+      console.log(`✅ [MiniAds] Ad completed (r.done === true, ${duration.toFixed(1)}s)`)
+      return { done: true, duration }
+    }
+    const st = (r && r.state) || 'closed'
+    console.warn(`⚠️ [MiniAds] Ad ended without r.done (${st})`)
+    return { done: false, state: st, duration }
+  } catch (r: any) {
+    const duration = (Date.now() - startTime) / 1000
+    const st = (r && r.state) || 'error'
+    console.warn(`⚠️ [MiniAds] Ad rejected (${st}):`, r)
+    return { done: false, state: st, duration }
+  }
+}
 
 export const initAdsgram = () => {
   if (typeof window === 'undefined') return null
@@ -380,31 +445,48 @@ export const showGigaPubAd = async (): Promise<{ success: boolean; duration: num
 }
 
 /**
- * AdExium Rewarded Ad Player:
+ * Rewarded Ad Player:
  * 1. Checks global mutex & cooldown.
- * 2. Strictly serves AdExium (WID: 8e21d2a6-6c80-4b16-baf9-990e07ff2f00).
+ * 2. Tries MiniAds (blockId: mb-a80a4f6c6f) as primary provider; falls back to AdExium on no_fill/error.
  */
 export const showRewardedAdWithWaterfall = async (
-  _preferredProvider: 'adexium' | 'adsgram' | 'gigapub' | 'any' = 'adexium'
-): Promise<{ success: boolean; provider: string; duration: number }> => {
-  if (typeof window === 'undefined') return { success: false, provider: 'none', duration: 0 }
+  preferredProvider: 'miniads' | 'adexium' | 'adsgram' | 'gigapub' | 'any' = 'miniads'
+): Promise<{ success: boolean; provider: string; duration: number; state?: string }> => {
+  if (typeof window === 'undefined') return { success: false, provider: 'none', duration: 0, state: 'error' }
 
   if (isAdActive) {
     console.warn('[Ads] Another ad is currently active. Request ignored.')
-    return { success: false, provider: 'busy', duration: 0 }
+    return { success: false, provider: 'busy', duration: 0, state: 'busy' }
   }
 
   // 7s cooldown enforcement
   const cooldownRemaining = getAdCooldownRemaining()
   if (cooldownRemaining > 0) {
     console.warn(`[Ads] 7s cooldown active (${cooldownRemaining}s remaining). Request prevented.`)
-    return { success: false, provider: 'cooldown', duration: 0 }
+    return { success: false, provider: 'cooldown', duration: 0, state: 'cooldown' }
   }
 
   isAdActive = true
 
   try {
-    console.log('🎬 [Ads] Requesting AdExium ad...')
+    // 1. Primary: MiniAds SDK (mb-a80a4f6c6f)
+    if (preferredProvider === 'miniads' || preferredProvider === 'any' || preferredProvider === 'adexium') {
+      const miniRes = await showMiniAdsAd()
+      if (miniRes.done) {
+        const effDuration = Math.max(miniRes.duration, 10)
+        lastAdCompletedTimestamp = Date.now()
+        setAdCooldown(AD_COOLDOWN_SECONDS)
+        return { success: true, provider: 'MiniAds', duration: effDuration, state: 'done' }
+      }
+      // If user explicitly closed the ad early, do not fall back or reward
+      if (miniRes.state === 'closed') {
+        clearAdCooldown()
+        return { success: false, provider: 'MiniAds', duration: miniRes.duration, state: 'closed' }
+      }
+    }
+
+    // 2. Fallback: AdExium
+    console.log('🎬 [Ads] Falling back to AdExium ad...')
     const adStartTime = Date.now()
     const adexSuccess = await showAdexiumAd()
     const adDuration = (Date.now() - adStartTime) / 1000
@@ -413,17 +495,17 @@ export const showRewardedAdWithWaterfall = async (
       lastAdCompletedTimestamp = Date.now()
       setAdCooldown(AD_COOLDOWN_SECONDS)
       console.log(`✅ [Ads] AdExium successfully verified (${adDuration.toFixed(1)}s)!`)
-      return { success: true, provider: 'AdExium', duration: adDuration }
+      return { success: true, provider: 'AdExium', duration: adDuration, state: 'done' }
     }
     if (adexSuccess && adDuration < 9.5) {
       console.warn(`⚠️ [Ads] AdExium closed too quickly (${adDuration.toFixed(1)}s < 10s).`)
       clearAdCooldown()
-      return { success: false, provider: 'AdExium', duration: adDuration }
+      return { success: false, provider: 'AdExium', duration: adDuration, state: 'closed' }
     }
 
-    console.log('ℹ️ [Ads] AdExium returned no ad.')
+    console.log('ℹ️ [Ads] No ad fill from MiniAds or AdExium.')
     clearAdCooldown()
-    return { success: false, provider: 'none', duration: 0 }
+    return { success: false, provider: 'none', duration: 0, state: 'no_fill' }
   } finally {
     isAdActive = false
   }

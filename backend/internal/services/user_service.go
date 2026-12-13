@@ -535,7 +535,9 @@ func (s *UserService) RewardAdWatch(ctx context.Context, userID uuid.UUID, provi
 
 	// Record transaction
 	providerName := "AdExium"
-	if strings.EqualFold(provider, "gigapub") {
+	if strings.EqualFold(provider, "miniads") {
+		providerName = "MiniAds"
+	} else if strings.EqualFold(provider, "gigapub") {
 		providerName = "GigaPub"
 	} else if strings.EqualFold(provider, "adsgram") {
 		providerName = "Adsgram"

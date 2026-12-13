@@ -148,6 +148,8 @@ declare global {
     adexiumWidget?: any
     AdexiumWidget?: any
     TGAdsWidget?: any
+    MiniAds?: any
+    miniAdsController?: any
     Telegram?: any
   }
 }

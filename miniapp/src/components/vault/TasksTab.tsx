@@ -33,7 +33,7 @@ import {
   checkDeposit,
 } from '@/services/api';
 import { Mission, Campaign } from '@/types';
-import { showAdexiumAd, showRewardedAdWithWaterfall } from '@/services/monetag';
+import { showRewardedAdWithWaterfall } from '@/services/monetag';
 
 interface TasksTabProps {
   onShowToast: (msg: string, type?: 'success' | 'error' | 'info') => void;
@@ -93,7 +93,6 @@ export default function TasksTab({ onShowToast, onRefreshUser }: TasksTabProps) 
     ghs_reward: 0.05,
   });
   const [isWatchingAd, setIsWatchingAd] = useState(false);
-  const [adCountdown, setAdCountdown] = useState(0);
 
   // Load missions and strictly filter out invite/referral tasks
   const loadMissionsData = async () => {
@@ -325,7 +324,7 @@ export default function TasksTab({ onShowToast, onRefreshUser }: TasksTabProps) 
     }
   };
 
-  // Handle Watch Ad (Strictly AdExium with waterfall fallback, capped at 25 daily)
+  // Handle Watch Ad (MiniAds mb-a80a4f6c6f primary with AdExium fallback, capped at 25 daily)
   const handleWatchAd = async () => {
     if (adStatus.watched_today >= adStatus.daily_limit) {
       onShowToast('✅ Daily limit of 25 ads reached! Resets at 00:00 UTC.', 'info');
@@ -336,37 +335,33 @@ export default function TasksTab({ onShowToast, onRefreshUser }: TasksTabProps) 
 
     triggerHaptic('medium');
     setIsWatchingAd(true);
-    setAdCountdown(10);
 
-    // Request AdExium ad directly
-    let adDisplayed = false;
     try {
-      adDisplayed = await showAdexiumAd();
-      if (!adDisplayed) {
-        // Fallback to waterfall if primary AdExium call was queued
-        const res = await showRewardedAdWithWaterfall('adexium');
-        adDisplayed = res.success;
+      const res = await showRewardedAdWithWaterfall('miniads');
+      if (res.success) {
+        const optionIdx = Math.min(2, Math.floor(adStatus.watched_today / 10));
+        await finishAdReward(res.provider || 'MiniAds', optionIdx, Math.max(res.duration || 10, 10));
+      } else {
+        if (res.state === 'closed') {
+          onShowToast('⚠️ Please watch the full ad to claim your reward.', 'info');
+        } else if (res.state === 'cooldown') {
+          onShowToast('⏳ Please wait a few seconds before watching the next ad.', 'info');
+        } else if (res.state === 'busy') {
+          onShowToast('⏳ Another ad is already loading.', 'info');
+        } else {
+          onShowToast('⚠️ No ad available right now (no fill). Please try again shortly.', 'info');
+        }
+        setIsWatchingAd(false);
       }
     } catch {
-      adDisplayed = false;
+      onShowToast('⚠️ Ad playback failed. Please try again.', 'error');
+      setIsWatchingAd(false);
     }
-
-    // 10s playback countdown timer
-    const timer = setInterval(() => {
-      setAdCountdown((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          finishAdReward();
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
   };
 
-  const finishAdReward = async () => {
+  const finishAdReward = async (provider = 'MiniAds', optionIndex = 0, durationSeconds = 10) => {
     try {
-      const res = await rewardAdWatch('AdExium', 0, 10);
+      const res = await rewardAdWatch(provider, optionIndex, durationSeconds);
       if (res) {
         triggerHaptic('success');
         onShowToast(
@@ -385,7 +380,6 @@ export default function TasksTab({ onShowToast, onRefreshUser }: TasksTabProps) 
       loadAdStatus();
     } finally {
       setIsWatchingAd(false);
-      setAdCountdown(0);
     }
   };
 
@@ -407,7 +401,7 @@ export default function TasksTab({ onShowToast, onRefreshUser }: TasksTabProps) 
                 </span>
               </h2>
               <p className="text-[11px] text-[#94a3b8] truncate">
-                Complete promoter tasks or watch 25 daily AdExium ads
+                Complete promoter tasks or watch 25 daily sponsored ads
               </p>
             </div>
           </div>
@@ -842,10 +836,10 @@ export default function TasksTab({ onShowToast, onRefreshUser }: TasksTabProps) 
             </div>
 
             <h3 className="text-sm sm:text-base font-black text-white">
-              Watch AdExium Sponsored Video
+              Watch Sponsored Video Ad
             </h3>
             <p className="text-[11px] text-[#94a3b8] mt-1 max-w-xs mx-auto">
-              Watch official AdExium sponsor messages to replenish your vault battery and mine bonus hashrate.
+              Watch short sponsored videos to replenish your vault battery and mine bonus hashrate.
             </p>
 
             {/* Reduced Rewards Summary Grid */}
@@ -882,7 +876,7 @@ export default function TasksTab({ onShowToast, onRefreshUser }: TasksTabProps) 
               {isWatchingAd ? (
                 <>
                   <div className="w-4 h-4 border-2 border-cyan-400 border-t-transparent rounded-full animate-spin shrink-0" />
-                  <span>Streaming AdExium Sponsor... ({adCountdown}s)</span>
+                  <span>Playing Sponsored Ad...</span>
                 </>
               ) : adStatus.watched_today >= adStatus.daily_limit ? (
                 <>
@@ -892,13 +886,13 @@ export default function TasksTab({ onShowToast, onRefreshUser }: TasksTabProps) 
               ) : (
                 <>
                   <PlayCircle className="w-4 h-4 shrink-0" />
-                  <span>Watch AdExium Ad Now</span>
+                  <span>Watch Ad Now</span>
                 </>
               )}
             </button>
 
             <div className="text-[10px] text-cyan-400/80 font-mono mt-2">
-              Sponsored by AdExium Interactive Network
+              Powered by MiniAds &amp; AdExium Network
             </div>
           </div>
         </div>
