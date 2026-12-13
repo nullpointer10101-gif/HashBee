@@ -91,8 +91,8 @@ export default function TasksTab({ initialSubTab = 'promoter', onShowToast, onRe
   // Watch Ads State (Reduced sustainable rewards)
   const [adStatus, setAdStatus] = useState<AdStatus>({
     watched_today: 0,
-    daily_limit: 25,
-    remaining: 25,
+    daily_limit: 35,
+    remaining: 35,
     gold_reward: 50,
     kwh_reward: 250,
     ghs_reward: 0.05,
@@ -177,7 +177,7 @@ export default function TasksTab({ initialSubTab = 'promoter', onShowToast, onRe
     } catch {}
   };
 
-  // Load 25 daily ads tracker status
+  // Load 35 daily ads tracker status
   const loadAdStatus = async () => {
     try {
       const token = localStorage.getItem('token');
@@ -189,8 +189,8 @@ export default function TasksTab({ initialSubTab = 'promoter', onShowToast, onRe
         const json = await res.json();
         setAdStatus({
           watched_today: json.watched_today || 0,
-          daily_limit: json.daily_limit || 25,
-          remaining: json.remaining ?? 25,
+          daily_limit: json.daily_limit || 35,
+          remaining: json.remaining ?? 35,
           gold_reward: json.gold_reward || 50,
           kwh_reward: json.kwh_reward || 250,
           ghs_reward: json.ghs_reward || 0.05,
@@ -329,10 +329,10 @@ export default function TasksTab({ initialSubTab = 'promoter', onShowToast, onRe
     }
   };
 
-  // Handle Watch Ad (MiniAds mb-a80a4f6c6f primary with AdExium fallback, capped at 25 daily)
+  // Handle Watch Ad (MiniAds mb-a80a4f6c6f primary with AdExium fallback, capped at 35 daily)
   const handleWatchAd = async () => {
     if (adStatus.watched_today >= adStatus.daily_limit) {
-      onShowToast('✅ Daily limit of 25 ads reached! Resets at 00:00 UTC.', 'info');
+      onShowToast(`✅ Daily limit of ${adStatus.daily_limit} ads reached! Resets at 00:00 UTC.`, 'info');
       return;
     }
 
@@ -344,7 +344,7 @@ export default function TasksTab({ initialSubTab = 'promoter', onShowToast, onRe
     try {
       const res = await showRewardedAdWithWaterfall('miniads');
       if (res.success) {
-        const optionIdx = Math.min(2, Math.floor(adStatus.watched_today / 10));
+        const optionIdx = Math.min(2, Math.floor(adStatus.watched_today / 12));
         await finishAdReward(res.provider || 'MiniAds', optionIdx, Math.max(res.duration || 10, 10));
       } else {
         if (res.state === 'closed') {
@@ -408,7 +408,7 @@ export default function TasksTab({ initialSubTab = 'promoter', onShowToast, onRe
                 </span>
               </h2>
               <p className="text-[11px] text-[#94a3b8] truncate">
-                Complete promoter tasks or watch 25 daily sponsored ads
+                Complete promoter tasks or watch {adStatus.daily_limit} daily sponsored ads
               </p>
             </div>
           </div>
@@ -445,7 +445,7 @@ export default function TasksTab({ initialSubTab = 'promoter', onShowToast, onRe
             }`}
           >
             <Tv className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">Watch Ads ({adStatus.watched_today}/25)</span>
+            <span className="truncate">Watch Ads ({adStatus.watched_today}/{adStatus.daily_limit})</span>
           </button>
         </div>
       </div>
@@ -807,7 +807,7 @@ export default function TasksTab({ initialSubTab = 'promoter', onShowToast, onRe
       )}
 
       {/* ========================================================================= */}
-      {/* SUB-TAB 2: WATCH ADS (AdExium Ads, 25 Daily Limit, Reduced Rewards)       */}
+      {/* SUB-TAB 2: WATCH ADS (MiniAds / AdExium Ads, 35 Daily Limit)              */}
       {/* ========================================================================= */}
       {subTab === 'ads' && (
         <div className="mt-3.5 space-y-3">
@@ -891,7 +891,7 @@ export default function TasksTab({ initialSubTab = 'promoter', onShowToast, onRe
               ) : adStatus.watched_today >= adStatus.daily_limit ? (
                 <>
                   <CheckCircle2 className="w-4 h-4 shrink-0" />
-                  <span>25 / 25 Daily Limit Reached</span>
+                  <span>{adStatus.daily_limit} / {adStatus.daily_limit} Daily Limit Reached</span>
                 </>
               ) : (
                 <>

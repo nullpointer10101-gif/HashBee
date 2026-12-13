@@ -492,23 +492,23 @@ func (s *UserService) RewardAdWatch(ctx context.Context, userID uuid.UUID, provi
 		return 0, 0, fmt.Errorf("ad cooldown active: please wait %d seconds before watching another ad", remaining)
 	}
 
-	// 2. Per-option limit: max 10 ad rewards per tier in 24 hours
+	// 2. Per-option limit: max 15 ad rewards per tier in 24 hours (3 tiers * 15 = 45, above 35 global cap)
 	optionPattern := fmt.Sprintf("%%Option %d%%", optionIndex+1)
 	var optionCount int
 	_ = s.db.QueryRow(ctx,
 		`SELECT COUNT(*) FROM transactions WHERE user_id = $1 AND type = 'ad_reward' AND description ILIKE $2 AND created_at >= NOW() - INTERVAL '24 hours'`,
 		userID, optionPattern).Scan(&optionCount)
-	if optionCount >= 10 {
-		return 0, 0, fmt.Errorf("tier %d limit reached (10/10 watches completed). Please choose another tier or wait for 24h reset!", optionIndex+1)
+	if optionCount >= 15 {
+		return 0, 0, fmt.Errorf("tier %d limit reached (15/15 watches completed). Please choose another tier or wait for 24h reset!", optionIndex+1)
 	}
 
-	// 3. Daily global limit: max 25 ad rewards per 24 hours
+	// 3. Daily global limit: max 35 ad rewards per 24 hours
 	var todayCount int
 	_ = s.db.QueryRow(ctx,
 		`SELECT COUNT(*) FROM transactions WHERE user_id = $1 AND type = 'ad_reward' AND created_at >= NOW() - INTERVAL '24 hours'`,
 		userID).Scan(&todayCount)
-	if todayCount >= 25 {
-		return 0, 0, fmt.Errorf("daily ad watch limit reached (25/25 watches completed today). Please come back tomorrow!")
+	if todayCount >= 35 {
+		return 0, 0, fmt.Errorf("daily ad watch limit reached (35/35 watches completed today). Please come back tomorrow!")
 	}
 
 	powerGained := 0.05 // +0.05 GHS per watch (reduced sustainable rate)
@@ -807,7 +807,7 @@ func (s *UserService) ResetOptedOutByTelegramID(ctx context.Context, telegramID 
 	return err
 }
 
-// GetAdWatchStatus returns how many ads the user watched in the last 24h (out of 25)
+// GetAdWatchStatus returns how many ads the user watched in the last 24h (out of 35)
 func (s *UserService) GetAdWatchStatus(ctx context.Context, userID uuid.UUID) (int, int, error) {
 	var todayCount int
 	err := s.db.QueryRow(ctx,
@@ -816,5 +816,5 @@ func (s *UserService) GetAdWatchStatus(ctx context.Context, userID uuid.UUID) (i
 	if err != nil {
 		todayCount = 0
 	}
-	return todayCount, 25, nil
+	return todayCount, 35, nil
 }

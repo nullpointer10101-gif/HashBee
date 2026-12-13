@@ -288,7 +288,7 @@ func (h *UserHandler) RewardAd(c *gin.Context) {
 	})
 }
 
-// GET /api/ads/status — Get today's ad watch progress (out of 25)
+// GET /api/ads/status — Get today's ad watch progress (out of 35)
 func (h *UserHandler) GetAdStatus(c *gin.Context) {
 	user := c.MustGet("user").(*models.User)
 	watched, limit, _ := h.userSvc.GetAdWatchStatus(c.Request.Context(), user.ID)
