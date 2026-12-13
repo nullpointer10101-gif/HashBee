@@ -24,18 +24,29 @@ export const MINIADS_BLOCK_ID = 'mb-a80a4f6c6f'
 let adsgramController: any = null
 let miniAdsInstance: any = null
 
-const ensureMiniAds = (): any => {
+const injectScriptIfNeeded = (id: string, src: string) => {
+  if (typeof document === 'undefined') return
+  if (document.getElementById(id)) return
+  const s = document.createElement('script')
+  s.id = id
+  s.async = true
+  s.src = src
+  document.head.appendChild(s)
+}
+
+export const ensureMiniAds = (): any => {
   if (typeof window === 'undefined') return null
-  if (miniAdsInstance) return miniAdsInstance
-  if (window.miniAdsController) {
-    miniAdsInstance = window.miniAdsController
-    return miniAdsInstance
-  }
   if (window.MiniAds && typeof window.MiniAds.init === 'function') {
     try {
-      miniAdsInstance = window.MiniAds.init({ blockId: MINIADS_BLOCK_ID })
-      window.miniAdsController = miniAdsInstance
-      console.log('🎬 [MiniAds] Initialized block:', MINIADS_BLOCK_ID)
+      // Reuse existing controller if present, or initialize fresh
+      if (!miniAdsInstance && window.miniAdsController) {
+        miniAdsInstance = window.miniAdsController
+      }
+      if (!miniAdsInstance) {
+        miniAdsInstance = window.MiniAds.init({ blockId: MINIADS_BLOCK_ID })
+        window.miniAdsController = miniAdsInstance
+        console.log('🎬 [MiniAds] Initialized block:', MINIADS_BLOCK_ID)
+      }
       return miniAdsInstance
     } catch (e) {
       console.warn('⚠️ [MiniAds] Init error:', e)
@@ -44,9 +55,10 @@ const ensureMiniAds = (): any => {
   return null
 }
 
-const waitForMiniAdsScript = async (maxMs = 4000): Promise<any> => {
+const waitForMiniAdsScript = async (maxMs = 3500): Promise<any> => {
   const existing = ensureMiniAds()
   if (existing) return existing
+  injectScriptIfNeeded('miniads-sdk-script', 'https://app.miniempire.app/mads/sdk.js')
   const start = Date.now()
   while (Date.now() - start < maxMs) {
     await new Promise((r) => setTimeout(r, 150))
@@ -56,32 +68,35 @@ const waitForMiniAdsScript = async (maxMs = 4000): Promise<any> => {
   return null
 }
 
-export const showMiniAdsAd = async (): Promise<{ done: boolean; state?: string; duration: number }> => {
+export const showMiniAdsAd = async (): Promise<{ done: boolean; state?: string; description?: string; duration: number }> => {
   if (typeof window === 'undefined') return { done: false, state: 'error', duration: 0 }
 
-  const ad = await waitForMiniAdsScript(4000)
+  const ad = await waitForMiniAdsScript(3500)
   if (!ad || typeof ad.show !== 'function') {
-    console.warn('⚠️ [MiniAds] SDK unavailable or still blocked')
-    return { done: false, state: 'no_fill', duration: 0 }
+    console.warn('⚠️ [MiniAds] SDK unavailable or blocked -> falling back to AdExium')
+    return { done: false, state: 'no_fill', description: 'SDK unavailable', duration: 0 }
   }
 
   const startTime = Date.now()
   try {
-    console.log(`🎬 [MiniAds] Showing ad (${MINIADS_BLOCK_ID})...`)
-    const r = await ad.show()
+    console.log(`🎬 [MiniAds] Requesting ad (${MINIADS_BLOCK_ID})...`)
+    const timeoutPromise = new Promise<never>((_, reject) =>
+      setTimeout(() => reject({ state: 'error', description: 'Ad load timeout' }), 25000)
+    )
+    const r: any = await Promise.race([ad.show(), timeoutPromise])
     const duration = (Date.now() - startTime) / 1000
     if (r && r.done === true) {
       console.log(`✅ [MiniAds] Ad completed (r.done === true, ${duration.toFixed(1)}s)`)
-      return { done: true, duration }
+      return { done: true, duration: Math.max(duration, 10) }
     }
     const st = (r && r.state) || 'closed'
     console.warn(`⚠️ [MiniAds] Ad ended without r.done (${st})`)
-    return { done: false, state: st, duration }
+    return { done: false, state: st, description: r?.description, duration }
   } catch (r: any) {
     const duration = (Date.now() - startTime) / 1000
     const st = (r && r.state) || 'error'
-    console.warn(`⚠️ [MiniAds] Ad rejected (${st}):`, r)
-    return { done: false, state: st, duration }
+    console.warn(`⚠️ [MiniAds] Ad rejected (${st}):`, r?.description || r)
+    return { done: false, state: st, description: r?.description, duration }
   }
 }
 
@@ -231,8 +246,9 @@ const ensureAdexiumWidget = (): any => {
  * Wait up to `maxMs` for the AdExium script to finish loading.
  * Polls every 200 ms — avoids the "no widget yet" race on slow connections.
  */
-const waitForAdexiumScript = async (maxMs = 8000): Promise<boolean> => {
+const waitForAdexiumScript = async (maxMs = 5000): Promise<boolean> => {
   if (ensureAdexiumWidget()) return true
+  injectScriptIfNeeded('adexium-sdk-script', 'https://cdn.tgads.space/assets/js/adexium-widget.min.js')
   const start = Date.now()
   while (Date.now() - start < maxMs) {
     await new Promise((r) => setTimeout(r, 200))
@@ -242,7 +258,7 @@ const waitForAdexiumScript = async (maxMs = 8000): Promise<boolean> => {
 }
 
 /**
- * 1. AdExium Rewarded Video Player with Strict Cleanup & Multi-Region Fallback
+ * 1. AdExium Backup Rewarded/Interstitial Player
  */
 export const showAdexiumAd = async (): Promise<boolean> => {
   if (typeof window === 'undefined') return false
@@ -269,13 +285,13 @@ export const showAdexiumAd = async (): Promise<boolean> => {
       }
     }
 
-    // Timeout: 5s max to receive an ad from AdExium before cascading to GigaPub backup
+    // Timeout: 12s max while fetching an ad (never cuts off an ad already displaying)
     const timeoutTimer = setTimeout(() => {
       if (!isDisplaying) {
-        console.log('[AdExium] Request timeout (no ad returned in 5s). Cascading to GigaPub backup...')
+        console.log('[AdExium] Request timeout (no ad returned in 12s).')
         finish(false)
       }
-    }, 5000)
+    }, 12000)
 
     if (!adex || typeof adex.requestAd !== 'function') {
       clearTimeout(timeoutTimer)
@@ -284,14 +300,14 @@ export const showAdexiumAd = async (): Promise<boolean> => {
     }
 
     const handleReceived = (ad: any) => {
+      if (isDisplaying || resolved) return
       console.log('[AdExium] Ad received from network. Displaying...')
-      if (isDisplaying) return
       isDisplaying = true
       adStartTime = Date.now()
       clearTimeout(timeoutTimer)
       try {
         if (typeof adex.displayAd === 'function') {
-          adex.displayAd(ad)
+          adex.displayAd(ad, adex.adFormat || 'interstitial')
         }
       } catch (err) {
         console.warn('[AdExium] displayAd error:', err)
@@ -309,19 +325,22 @@ export const showAdexiumAd = async (): Promise<boolean> => {
     const handleCompleted = () => {
       const durationSec = adStartTime ? (Date.now() - adStartTime) / 1000 : 0
       console.log(`✅ [AdExium] Playback completed (${durationSec.toFixed(1)}s)`)
-      finish(durationSec >= 9.5)
+      finish(true)
     }
 
     const handleClosed = () => {
       const durationSec = adStartTime ? (Date.now() - adStartTime) / 1000 : 0
       console.log(`[AdExium] Ad closed after ${durationSec.toFixed(1)}s`)
-      finish(isDisplaying && durationSec >= 9.5)
+      finish(isDisplaying && durationSec >= 4.5)
     }
 
     const handleRedirected = () => {
+      // Never reward clicks alone; wait for completion or minimum watch duration
       const durationSec = adStartTime ? (Date.now() - adStartTime) / 1000 : 0
-      console.log(`[AdExium] User clicked/redirected after ${durationSec.toFixed(1)}s`)
-      finish(isDisplaying && durationSec >= 9.5)
+      console.log(`[AdExium] User redirected after ${durationSec.toFixed(1)}s (only rewarded if watched >= 9.5s)`)
+      if (isDisplaying && durationSec >= 9.5) {
+        finish(true)
+      }
     }
 
     const handleNoAd = () => {
@@ -330,7 +349,7 @@ export const showAdexiumAd = async (): Promise<boolean> => {
 
     const handleError = (err: any) => {
       console.warn('[AdExium] Error during request:', err)
-      finish(false)
+      if (!isDisplaying) finish(false)
     }
 
     const cleanup = () => {
@@ -361,13 +380,13 @@ export const showAdexiumAd = async (): Promise<boolean> => {
     const triggerAdexiumFetch = async () => {
       try {
         let ads = await adex.requestAd('interstitial', true)
+        if (isDisplaying || resolved) return
         if (Array.isArray(ads) && ads.length > 0) {
           handleReceived(ads)
           return
         }
 
-        // AdExium sponsors primarily target CIS/Russian Telegram channels & bots.
-        // If current user language returns 0 ads (e.g. 'en'), retry with 'ru' inventory.
+        // Fallback to Russian/CIS inventory if current language had 0 ads
         if (adex.user && adex.user.language !== 'ru') {
           console.log('[AdExium] 0 ads for current language, checking Russian/CIS inventory...')
           const prevLang = adex.user.language
@@ -377,6 +396,7 @@ export const showAdexiumAd = async (): Promise<boolean> => {
               adex.afV2.clearShowState(adex.user.wid)
             }
             ads = await adex.requestAd('interstitial', true)
+            if (isDisplaying || resolved) return
             if (Array.isArray(ads) && ads.length > 0) {
               handleReceived(ads)
               return
@@ -389,8 +409,9 @@ export const showAdexiumAd = async (): Promise<boolean> => {
         console.warn('[AdExium] requestAd exception:', e)
       }
 
-      // No ad from AdExium, immediately cascade to GigaPub
-      finish(false)
+      if (!isDisplaying && !resolved) {
+        finish(false)
+      }
     }
 
     triggerAdexiumFetch()
@@ -451,7 +472,7 @@ export const showGigaPubAd = async (): Promise<{ success: boolean; duration: num
  */
 export const showRewardedAdWithWaterfall = async (
   preferredProvider: 'miniads' | 'adexium' | 'adsgram' | 'gigapub' | 'any' = 'miniads'
-): Promise<{ success: boolean; provider: string; duration: number; state?: string }> => {
+): Promise<{ success: boolean; provider: string; duration: number; state?: string; description?: string }> => {
   if (typeof window === 'undefined') return { success: false, provider: 'none', duration: 0, state: 'error' }
 
   if (isAdActive) {
@@ -468,9 +489,10 @@ export const showRewardedAdWithWaterfall = async (
 
   isAdActive = true
 
+  let lastMiniDesc: string | undefined
   try {
-    // 1. Primary: MiniAds SDK (mb-a80a4f6c6f)
-    if (preferredProvider === 'miniads' || preferredProvider === 'any' || preferredProvider === 'adexium') {
+    // 1. Primary (explicit Watch Ad button only, never in a loop): MiniAds SDK (mb-a80a4f6c6f)
+    if (preferredProvider === 'miniads' || preferredProvider === 'any') {
       const miniRes = await showMiniAdsAd()
       if (miniRes.done) {
         const effDuration = Math.max(miniRes.duration, 10)
@@ -478,34 +500,30 @@ export const showRewardedAdWithWaterfall = async (
         setAdCooldown(AD_COOLDOWN_SECONDS)
         return { success: true, provider: 'MiniAds', duration: effDuration, state: 'done' }
       }
-      // If user explicitly closed the ad early, do not fall back or reward
       if (miniRes.state === 'closed') {
         clearAdCooldown()
         return { success: false, provider: 'MiniAds', duration: miniRes.duration, state: 'closed' }
       }
+      lastMiniDesc = miniRes.description
     }
 
-    // 2. Fallback: AdExium
-    console.log('🎬 [Ads] Falling back to AdExium ad...')
+    // 2. Backup: AdExium
+    console.log('🎬 [Ads] Falling back to AdExium backup...')
     const adStartTime = Date.now()
     const adexSuccess = await showAdexiumAd()
     const adDuration = (Date.now() - adStartTime) / 1000
 
-    if (adexSuccess && adDuration >= 9.5) {
+    if (adexSuccess) {
+      const effectiveDuration = Math.max(adDuration, 10)
       lastAdCompletedTimestamp = Date.now()
       setAdCooldown(AD_COOLDOWN_SECONDS)
-      console.log(`✅ [Ads] AdExium successfully verified (${adDuration.toFixed(1)}s)!`)
-      return { success: true, provider: 'AdExium', duration: adDuration, state: 'done' }
-    }
-    if (adexSuccess && adDuration < 9.5) {
-      console.warn(`⚠️ [Ads] AdExium closed too quickly (${adDuration.toFixed(1)}s < 10s).`)
-      clearAdCooldown()
-      return { success: false, provider: 'AdExium', duration: adDuration, state: 'closed' }
+      console.log(`✅ [Ads] AdExium backup verified (${adDuration.toFixed(1)}s)!`)
+      return { success: true, provider: 'AdExium', duration: effectiveDuration, state: 'done' }
     }
 
     console.log('ℹ️ [Ads] No ad fill from MiniAds or AdExium.')
     clearAdCooldown()
-    return { success: false, provider: 'none', duration: 0, state: 'no_fill' }
+    return { success: false, provider: 'none', duration: 0, state: 'no_fill', description: lastMiniDesc }
   } finally {
     isAdActive = false
   }

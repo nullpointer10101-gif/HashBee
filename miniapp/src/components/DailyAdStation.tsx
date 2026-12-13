@@ -193,7 +193,7 @@ export const DailyAdStation: React.FC<DailyAdStationProps> = ({
 
     let adResult = { success: false, provider: 'none', duration: 0 }
     try {
-      adResult = await showRewardedAdWithWaterfall('adexium')
+      adResult = await showRewardedAdWithWaterfall('miniads')
     } catch (err) {
       console.warn('Ad playback error:', err)
     } finally {

@@ -348,8 +348,10 @@ export default function TasksTab({ onShowToast, onRefreshUser }: TasksTabProps) 
           onShowToast('⏳ Please wait a few seconds before watching the next ad.', 'info');
         } else if (res.state === 'busy') {
           onShowToast('⏳ Another ad is already loading.', 'info');
+        } else if (res.description && res.state === 'error') {
+          onShowToast(`⚠️ Ad error: ${res.description}. Try again later.`, 'info');
         } else {
-          onShowToast('⚠️ No ad available right now (no fill). Please try again shortly.', 'info');
+          onShowToast('⚠️ No ad available right now — try again later.', 'info');
         }
         setIsWatchingAd(false);
       }

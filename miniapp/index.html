@@ -19,37 +19,38 @@
     <link rel="preconnect" href="https://ad.gigapub.tech" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
 
-    <!-- Telegram WebApp SDK (provided by Telegram) -->
+    <!-- Telegram WebApp SDK (MUST be first in <head>, before MiniAds & app scripts) -->
     <script src="https://telegram.org/js/telegram-web-app.js?56"></script>
 
-    <!-- MiniAds Monetization SDK (Primary) -->
-    <script src="https://app.miniempire.app/mads/sdk.js"></script>
+    <!-- MiniAds Monetization SDK (Primary, directly after Telegram WebApp SDK, before app scripts) -->
     <script type="text/javascript">
-      document.addEventListener('DOMContentLoaded', () => {
+      window.__initMiniAds = function() {
         try {
-          if (window.MiniAds && typeof window.MiniAds.init === 'function') {
+          if (!window.miniAdsController && window.MiniAds && typeof window.MiniAds.init === 'function') {
             window.miniAdsController = window.MiniAds.init({ blockId: 'mb-a80a4f6c6f' });
-            console.log('[MiniAds] Initialized block mb-a80a4f6c6f');
+            console.log('[MiniAds] Singleton initialized for block mb-a80a4f6c6f');
           }
         } catch (e) {
           console.warn('[MiniAds] init error:', e);
         }
-      });
+        return window.miniAdsController || null;
+      };
+      window.__initAdexium = function() {
+        try {
+          var W = window.AdexiumWidget || window.TGAdsWidget;
+          if (!window.adexiumWidget && W) {
+            window.adexiumWidget = new W({ wid: '8e21d2a6-6c80-4b16-baf9-990e07ff2f00', adFormat: 'interstitial' });
+            console.log('[AdExium] Backup widget initialized');
+          }
+        } catch (e) {
+          console.warn('[AdExium] widget init error:', e);
+        }
+        return window.adexiumWidget || null;
+      };
+      window.initAdexium = window.__initAdexium;
     </script>
-
-    <!-- Adexium Monetization Script (Fallback) -->
-    <script type="text/javascript" src="https://cdn.tgads.space/assets/js/adexium-widget.min.js"></script>
-    <script type="text/javascript">
-        document.addEventListener('DOMContentLoaded', () => {
-            try {
-                const adexiumWidget = new AdexiumWidget({wid: '8e21d2a6-6c80-4b16-baf9-990e07ff2f00', adFormat: 'interstitial'});
-                window.adexiumWidget = adexiumWidget;
-                console.log('[AdExium] Exclusive widget initialized');
-            } catch(e) {
-                console.warn('[AdExium] widget init error:', e);
-            }
-        });
-    </script>
+    <script id="miniads-sdk-script" defer src="https://app.miniempire.app/mads/sdk.js" onload="window.__initMiniAds && window.__initMiniAds()"></script>
+    <script id="adexium-sdk-script" async type="text/javascript" src="https://cdn.tgads.space/assets/js/adexium-widget.min.js" onload="window.__initAdexium && window.__initAdexium()"></script>
 
     <script>
       // Initialize Telegram WebApp SDK safely

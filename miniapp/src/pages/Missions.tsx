@@ -217,7 +217,7 @@ export const Missions: React.FC<MissionsProps> = ({ defaultTab }) => {
 
       let adResult: { success: boolean; provider: string; duration: number } = { success: false, provider: 'none', duration: 0 }
       try {
-        adResult = await showRewardedAdWithWaterfall('adexium')
+        adResult = await showRewardedAdWithWaterfall('miniads')
       } catch (err) {
         console.warn('Ad playback error:', err)
       } finally {
