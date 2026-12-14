@@ -258,14 +258,17 @@ html = mustReplaceOnce(
   'createCampModal grid-2-tight'
 );
 
-// 4. Replace templates with Short Simple Dopamine set (all old templates deleted)
-const templateOptionsHtml = `<option value="god_free_withdraw_10d_ads" selected>🎉 💸 FREE LIFETIME WITHDRAW: 10-Day Daily Ads Challenge</option>
-              <option value="god_50_double_cash">👑 💥 GOD MODE: $50 ➔ $25/Day (50% Daily)</option>
-              <option value="god_money_printer">🤑 🔥 Turn $20 Into $8/Day Daily</option>
-              <option value="god_5_min_starter">💎 🚀 Start With Just $5 ➔ $1.75/Day</option>
-              <option value="god_live_withdraws">💸 🎉 Payouts Exploding Live (50% ROI)</option>
+// 4. Replace templates with Short Properly-Styled High-Dopamine set (7 upgraded + 3 new broadcasts)
+const templateOptionsHtml = `<option value="god_free_withdraw_10d_ads" selected>🎉 💸 Free Lifetime Withdraw: 10-Day Ads Challenge</option>
+              <option value="god_50_double_cash">👑 💥 VIP Tiers: $50 ➔ $25/Day (50% Daily)</option>
+              <option value="god_money_printer">🤑 🔥 $20 Miner: $8/Day Daily Payouts</option>
+              <option value="god_5_min_starter">💎 🚀 $5 Starter Miner: $1.75/Day + Zero Fees</option>
+              <option value="god_live_withdraws">💸 🎉 Live Payouts: Instant TON • USDT • TRX</option>
               <option value="god_50_percent_jackpot">💥 ✨ 50% Daily Jackpot: $50 ➔ $25/Day</option>
-              <option value="god_gift_plus_50pct">🎁 🥳 $0.50 Gift + Up To 50% Daily</option>
+              <option value="god_gift_plus_50pct">🎁 🥳 $0.50 Starter Gift + Up To 50% Daily</option>
+              <option value="new_35_daily_ads_boost">🎯 ⚡️ NEW: 35 Daily Ads Unlocked (+10 More!)</option>
+              <option value="new_tesla_tasky_relaunch">🤖 🌟 NEW BONUS: Tesla & TASKY Tasks Back!</option>
+              <option value="new_10pct_syndicate_army">👥 💰 Earn 10% Commission Per Invite</option>
               <option value="custom">✍️ Custom Message</option>`;
 
 html = html.replace(
@@ -277,83 +280,145 @@ html = html.replace(
   `<select id="autoBroadcastTemplateSelect" class="form-input" onchange="applyAutoTemplate(this.value)">\n            ${templateOptionsHtml}\n          </select>`
 );
 
+// Update rotation summary banner & default template initialization + preview formatter
+html = mustReplaceOnce(
+  html,
+  '<div>The bot automatically rotates across your <b>6 short, high-converting Daily Cash Return announcements</b> ($20 ➔ $4/day, $30 ➔ $6/day, $50 ➔ $10/day) with Telegram Premium animated emojis &amp; dynamic names.</div>',
+  '<div>The bot automatically rotates across your <b>10 short, properly styled high-converting broadcasts</b> ($5–$50 daily cash tiers, 35 Daily Ads &amp; Tesla/TASKY bonus tasks) with Telegram Premium animated emojis &amp; dynamic names.</div>',
+  'autoBroadcastRotationInfo text'
+);
+html = html.replace(/applyTemplate\('invest_20_percent_daily'\)/g, "applyTemplate('god_free_withdraw_10d_ads')");
+html = html.replace(/sel\.value = 'invest_20_percent_daily'/g, "sel.value = 'god_free_withdraw_10d_ads'");
+html = mustReplaceOnce(
+  html,
+  `  const escaped = escapeHtml(rawMsg)
+    .replace(/\\*([^*\\n]+)\\*/g, '<b>$1</b>')
+    .replace(/\`([^\`\\n]+)\`/g, '<code>$1</code>')
+    .replace(/\\n/g, '<br>');`,
+  `  const previewSource = rawMsg.replace(/\\{name\\}|\\{first_name\\}/g, 'Alex');
+  const escaped = escapeHtml(previewSource)
+    .replace(/\\[([^\\]]+)\\]\\((https?:\\/\\/[^\\s)]+)\\)/g, '<span style="color:#38bdf8; text-decoration:underline;">$1</span>')
+    .replace(/\\*([^*\\n]+)\\*/g, '<b>$1</b>')
+    .replace(/\`([^\`\\n]+)\`/g, '<code style="background:rgba(0,0,0,0.35); padding:1px 5px; border-radius:4px;">$1</code>')
+    .replace(/\\n/g, '<br>');`,
+  'updatePreview formatter'
+);
+
 // Default autoBroadcastMsg textarea content
 html = html.replace(
   /<textarea id="autoBroadcastMsg"[\s\S]*?<\/textarea>/,
-  `<textarea id="autoBroadcastMsg" class="form-input font-mono" rows="6" style="resize:vertical;" placeholder="Message to automatically send...">🎉 *{name}, HUGE NEWS FOR ALL MINERS!* 🔥
+  `<textarea id="autoBroadcastMsg" class="form-input font-mono" rows="6" style="resize:vertical;" placeholder="Message to automatically send...">🎉 *{name}, HUGE NEWS FOR MINERS!* 🔥
+━━━━━━━━━━━━━━━━━
+💸 *FREE LIFETIME WITHDRAWALS* 💎
+▸ Complete *Daily Ads for 10 Days* ✅
+▸ Now *35 Daily Ads* unlocked every 24h! 🚀
+▸ Or activate any *$5+ Miner* for *Instant Cashouts* + *35%–50%/Day* 💰
 
-💸 *UNLOCK FREE LIFETIME WITHDRAWALS!* 💎
-✅ Just complete *Daily Ads for 10 Continuous Days* 🚀
-⚡️ Or grab any *$5+ Miner* to withdraw *INSTANTLY* + earn *35%–50%/Day*! 💰
-
-👇 *Start your 10-day streak right now:*</textarea>`
+👇 *Start your 10-day streak today:*</textarea>`
 );
 
 const newTemplatesObj = `const HYPE_TEMPLATES = {
   god_free_withdraw_10d_ads: {
-    msg: \`🎉 *{name}, HUGE NEWS FOR ALL MINERS!* 🔥
+    msg: \`🎉 *{name}, HUGE NEWS FOR MINERS!* 🔥
+━━━━━━━━━━━━━━━━━
+💸 *FREE LIFETIME WITHDRAWALS* 💎
+▸ Complete *Daily Ads for 10 Days* ✅
+▸ Now *35 Daily Ads* unlocked every 24h! 🚀
+▸ Or activate any *$5+ Miner* for *Instant Cashouts* + *35%–50%/Day* 💰
 
-💸 *UNLOCK FREE LIFETIME WITHDRAWALS!* 💎
-✅ Just complete *Daily Ads for 10 Continuous Days* 🚀
-⚡️ Or grab any *$5+ Miner* to withdraw *INSTANTLY* + earn *35%–50%/Day*! 💰
-
-👇 *Start your 10-day streak right now:*\`,
+👇 *Start your 10-day streak today:*\`,
     btn: 'Unlock Free Withdrawals ➔'
   },
   god_50_double_cash: {
-    msg: \`👑 *{name}, GOD MODE UNLOCKED!* 💥
+    msg: \`👑 *{name}, DAILY CASH TIERS ARE LIVE!* 💥
+━━━━━━━━━━━━━━━━━
+🚀 *Invest $50* ➔ *$25.00/Day* (50%)
+🔥 *Invest $30* ➔ *$13.50/Day* (45%)
+⚡️ *Invest $20* ➔ *$8.00/Day* (40%)
+💎 *Invest $5* ➔ *$1.75/Day* (35%)
 
-🚀 *Invest $50* ➔ *Get $25/Day* (50% Daily)
-🔥 *Invest $30* ➔ *Get $13.50/Day* (45% Daily)
-⚡️ *Invest $20* ➔ *Get $8/Day* (40% Daily)
-
-👇 *Double fast — tap & activate:*\`,
+👇 *Pick your miner & earn daily:*\`,
     btn: 'Claim $25/Day Now ➔'
   },
   god_money_printer: {
     msg: \`🤑 *TURN $20 INTO $8.00 EVERY DAY!* 🔥
+━━━━━━━━━━━━━━━━━
+▸ Earn *40% Daily* on autopilot ⚡️
+▸ Double back in just *2.5 Days* 💵
+▸ Paid in *TON • USD₮ • TRX* 💎
 
-No waiting. Real *TON / USD₮ / TRX* 💎
-💵 *Double your bag in 2.5 days* ⚡️
-
-👇 *Start your miner right now:*\`,
+👇 *Activate your $20 miner now:*\`,
     btn: 'Make $8/Day Now ➔'
   },
   god_5_min_starter: {
     msg: \`💎 *{name}, START WITH JUST $5!* 🚀
-
-🪙 *$5 In* ➔ *$1.75/Day* (35% Daily)
-💸 Instant cashouts every 24H — zero fees 🔥
+━━━━━━━━━━━━━━━━━
+🪙 *$5 Miner* ➔ *$1.75/Day* (35% ROI)
+💸 Instant 24h withdrawals — *zero fees* 🔥
+✅ Full withdrawal access unlocked instantly!
 
 👇 *Test your first payout now:*\`,
     btn: 'Start With $5 ➔'
   },
   god_live_withdraws: {
-    msg: \`💸 *LIVE PAYOUTS EXPLODING RIGHT NOW!* 🎉
+    msg: \`💸 *LIVE PAYOUTS RUNNING NOW!* 🎉
+━━━━━━━━━━━━━━━━━
+🏆 Miners cashing out up to *$25.00/Day* 💰
+⚡️ Instant *TON • USD₮ • TRX* transfers ✅
+📈 Check live proofs inside the vault!
 
-🏆 Users earning up to *$25.00 EVERY DAY* 💰
-✅ Instant *TON • USD₮ • TRX* withdrawals ⚡️
-
-👇 *Open wallet & cash in today:*\`,
+👇 *Open wallet & cash out today:*\`,
     btn: 'Open Wallet & Earn ➔'
   },
   god_50_percent_jackpot: {
     msg: \`💥 *50% DAILY RETURN IS LIVE!* ✨
+━━━━━━━━━━━━━━━━━
+👑 Drop *$50* ➔ Collect *$25.00/Day* 🤑
+🏦 *100% Payback in 48 Hours* — pure profit after 🚀
+⚡️ Limited VIP Overlord capacity active!
 
-👑 Drop *$50* ➔ Collect *$25/Day* 🤑
-🏦 Payback in *48 HOURS* — pure profit after 🚀
-
-👇 *Lock your VIP miner slot:*\`,
+👇 *Lock your VIP Overlord slot:*\`,
     btn: 'Grab 50% Daily ➔'
   },
   god_gift_plus_50pct: {
-    msg: \`🎁 *{name}, DON'T LEAVE FREE CASH!* 🥳
-
+    msg: \`🎁 *{name}, YOUR BONUS IS WAITING!* 🥳
+━━━━━━━━━━━━━━━━━
 🪙 *+$0.50 Starter Gift* ready inside ✨
-💰 Plus *Up to 50% Daily* on $5 / $20 / $30 / $50!
+💰 Earn *35%–50%/Day* on *$5 / $20 / $30 / $50* 🔥
+💸 Instant auto-deposits & fast cashouts!
 
-👇 *Tap before the vault closes:*\`,
+👇 *Claim before the vault resets:*\`,
     btn: 'Claim & Earn 50% ➔'
+  },
+  new_35_daily_ads_boost: {
+    msg: \`🎯 *{name}, +10 MORE DAILY ADS LIVE!* ⚡️
+━━━━━━━━━━━━━━━━━
+🔋 Watch up to *35 Sponsored Ads/Day* 🚀
+▸ Free *Gold + kWh + GH/s* every single ad 💰
+▸ Counts directly toward *10-Day Free Withdraw*! ✅
+
+👇 *Watch ads & stack free power:*\`,
+    btn: 'Watch 35 Ads Now ➔'
+  },
+  new_tesla_tasky_relaunch: {
+    msg: \`🤖 *{name}, BONUS TASKS ARE BACK!* 🌟
+━━━━━━━━━━━━━━━━━
+⚡️ *Tesla Mining* & *TASKY* unlocked for ALL users! 🎉
+▸ Old + new miners can claim *+0.1 GHS* again 💰
+▸ Pinned right at the top of *Tasks*! 🔥
+
+👇 *Open Tasks & grab your free boost:*\`,
+    btn: 'Claim Bonus Tasks ➔'
+  },
+  new_10pct_syndicate_army: {
+    msg: \`👥 *{name}, BUILD YOUR MINING TEAM!* 💰
+━━━━━━━━━━━━━━━━━
+🚀 Earn *10% Commission* on crew purchases 💎
+▸ Plus *+3.0 GHS* bonus per active friend ⚡️
+▸ Invite once — stack passive payouts daily! 🔥
+
+👇 *Share your invite link now:*\`,
+    btn: 'Invite & Earn 10% ➔'
   },
   custom: {
     msg: '',

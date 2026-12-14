@@ -1339,45 +1339,49 @@ type AutoBroadcastTemplate struct {
 var RotatingBroadcastTemplates = []AutoBroadcastTemplate{
 	{
 		Key: "god_free_withdraw_10d_ads",
-		Message: `🎉 *{name}, HUGE NEWS FOR ALL MINERS!* 🔥
+		Message: `🎉 *{name}, HUGE NEWS FOR MINERS!* 🔥
+━━━━━━━━━━━━━━━━━
+💸 *FREE LIFETIME WITHDRAWALS* 💎
+▸ Complete *Daily Ads for 10 Days* ✅
+▸ Now *35 Daily Ads* unlocked every 24h! 🚀
+▸ Or activate any *$5+ Miner* for *Instant Cashouts* + *35%–50%/Day* 💰
 
-💸 *UNLOCK FREE LIFETIME WITHDRAWALS!* 💎
-✅ Just complete *Daily Ads for 10 Continuous Days* 🚀
-⚡️ Or grab any *$5+ Miner* to withdraw *INSTANTLY* + earn *35%–50%/Day*! 💰
-
-👇 *Start your 10-day streak right now:*`,
+👇 *Start your 10-day streak today:*`,
 		ButtonText: "Unlock Free Withdrawals ➔",
 		ButtonURL:  "https://miniapp-five-topaz.vercel.app",
 	},
 	{
 		Key: "god_50_double_cash",
-		Message: `👑 *{name}, GOD MODE UNLOCKED!* 💥
+		Message: `👑 *{name}, DAILY CASH TIERS ARE LIVE!* 💥
+━━━━━━━━━━━━━━━━━
+🚀 *Invest $50* ➔ *$25.00/Day* (50%)
+🔥 *Invest $30* ➔ *$13.50/Day* (45%)
+⚡️ *Invest $20* ➔ *$8.00/Day* (40%)
+💎 *Invest $5* ➔ *$1.75/Day* (35%)
 
-🚀 *Invest $50* ➔ *Get $25/Day* (50% Daily)
-🔥 *Invest $30* ➔ *Get $13.50/Day* (45% Daily)
-⚡️ *Invest $20* ➔ *Get $8/Day* (40% Daily)
-
-👇 *Double fast — tap & activate:*`,
+👇 *Pick your miner & earn daily:*`,
 		ButtonText: "Claim $25/Day Now ➔",
 		ButtonURL:  "https://miniapp-five-topaz.vercel.app",
 	},
 	{
 		Key: "god_money_printer",
 		Message: `🤑 *TURN $20 INTO $8.00 EVERY DAY!* 🔥
+━━━━━━━━━━━━━━━━━
+▸ Earn *40% Daily* on autopilot ⚡️
+▸ Double back in just *2.5 Days* 💵
+▸ Paid in *TON • USD₮ • TRX* 💎
 
-No waiting. Real *TON / USD₮ / TRX* 💎
-💵 *Double your bag in 2.5 days* ⚡️
-
-👇 *Start your miner right now:*`,
+👇 *Activate your $20 miner now:*`,
 		ButtonText: "Make $8/Day Now ➔",
 		ButtonURL:  "https://miniapp-five-topaz.vercel.app",
 	},
 	{
 		Key: "god_5_min_starter",
 		Message: `💎 *{name}, START WITH JUST $5!* 🚀
-
-🪙 *$5 In* ➔ *$1.75/Day* (35% Daily)
-💸 Instant cashouts every 24H — zero fees 🔥
+━━━━━━━━━━━━━━━━━
+🪙 *$5 Miner* ➔ *$1.75/Day* (35% ROI)
+💸 Instant 24h withdrawals — *zero fees* 🔥
+✅ Full withdrawal access unlocked instantly!
 
 👇 *Test your first payout now:*`,
 		ButtonText: "Start With $5 ➔",
@@ -1385,35 +1389,74 @@ No waiting. Real *TON / USD₮ / TRX* 💎
 	},
 	{
 		Key: "god_live_withdraws",
-		Message: `💸 *LIVE PAYOUTS EXPLODING RIGHT NOW!* 🎉
+		Message: `💸 *LIVE PAYOUTS RUNNING NOW!* 🎉
+━━━━━━━━━━━━━━━━━
+🏆 Miners cashing out up to *$25.00/Day* 💰
+⚡️ Instant *TON • USD₮ • TRX* transfers ✅
+📈 Check live proofs inside the vault!
 
-🏆 Users earning up to *$25.00 EVERY DAY* 💰
-✅ Instant *TON • USD₮ • TRX* withdrawals ⚡️
-
-👇 *Open wallet & cash in today:*`,
+👇 *Open wallet & cash out today:*`,
 		ButtonText: "Open Wallet & Earn ➔",
 		ButtonURL:  "https://miniapp-five-topaz.vercel.app",
 	},
 	{
 		Key: "god_50_percent_jackpot",
 		Message: `💥 *50% DAILY RETURN IS LIVE!* ✨
+━━━━━━━━━━━━━━━━━
+👑 Drop *$50* ➔ Collect *$25.00/Day* 🤑
+🏦 *100% Payback in 48 Hours* — pure profit after 🚀
+⚡️ Limited VIP Overlord capacity active!
 
-👑 Drop *$50* ➔ Collect *$25/Day* 🤑
-🏦 Payback in *48 HOURS* — pure profit after 🚀
-
-👇 *Lock your VIP miner slot:*`,
+👇 *Lock your VIP Overlord slot:*`,
 		ButtonText: "Grab 50% Daily ➔",
 		ButtonURL:  "https://miniapp-five-topaz.vercel.app",
 	},
 	{
 		Key: "god_gift_plus_50pct",
-		Message: `🎁 *{name}, DON'T LEAVE FREE CASH!* 🥳
-
+		Message: `🎁 *{name}, YOUR BONUS IS WAITING!* 🥳
+━━━━━━━━━━━━━━━━━
 🪙 *+$0.50 Starter Gift* ready inside ✨
-💰 Plus *Up to 50% Daily* on $5 / $20 / $30 / $50!
+💰 Earn *35%–50%/Day* on *$5 / $20 / $30 / $50* 🔥
+💸 Instant auto-deposits & fast cashouts!
 
-👇 *Tap before the vault closes:*`,
+👇 *Claim before the vault resets:*`,
 		ButtonText: "Claim & Earn 50% ➔",
+		ButtonURL:  "https://miniapp-five-topaz.vercel.app",
+	},
+	{
+		Key: "new_35_daily_ads_boost",
+		Message: `🎯 *{name}, +10 MORE DAILY ADS LIVE!* ⚡️
+━━━━━━━━━━━━━━━━━
+🔋 Watch up to *35 Sponsored Ads/Day* 🚀
+▸ Free *Gold + kWh + GH/s* every single ad 💰
+▸ Counts directly toward *10-Day Free Withdraw*! ✅
+
+👇 *Watch ads & stack free power:*`,
+		ButtonText: "Watch 35 Ads Now ➔",
+		ButtonURL:  "https://miniapp-five-topaz.vercel.app",
+	},
+	{
+		Key: "new_tesla_tasky_relaunch",
+		Message: `🤖 *{name}, BONUS TASKS ARE BACK!* 🌟
+━━━━━━━━━━━━━━━━━
+⚡️ *Tesla Mining* & *TASKY* unlocked for ALL users! 🎉
+▸ Old + new miners can claim *+0.1 GHS* again 💰
+▸ Pinned right at the top of *Tasks*! 🔥
+
+👇 *Open Tasks & grab your free boost:*`,
+		ButtonText: "Claim Bonus Tasks ➔",
+		ButtonURL:  "https://miniapp-five-topaz.vercel.app",
+	},
+	{
+		Key: "new_10pct_syndicate_army",
+		Message: `👥 *{name}, BUILD YOUR MINING TEAM!* 💰
+━━━━━━━━━━━━━━━━━
+🚀 Earn *10% Commission* on crew purchases 💎
+▸ Plus *+3.0 GHS* bonus per active friend ⚡️
+▸ Invite once — stack passive payouts daily! 🔥
+
+👇 *Share your invite link now:*`,
+		ButtonText: "Invite & Earn 10% ➔",
 		ButtonURL:  "https://miniapp-five-topaz.vercel.app",
 	},
 }

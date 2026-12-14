@@ -4,13 +4,14 @@ const pool = new Pool({
   ssl: { rejectUnauthorized: false }
 });
 
-const defaultMsg = `🎉 *{name}, HUGE NEWS FOR ALL MINERS!* 🔥
+const defaultMsg = `🎉 *{name}, HUGE NEWS FOR MINERS!* 🔥
+━━━━━━━━━━━━━━━━━
+💸 *FREE LIFETIME WITHDRAWALS* 💎
+▸ Complete *Daily Ads for 10 Days* ✅
+▸ Now *35 Daily Ads* unlocked every 24h! 🚀
+▸ Or activate any *$5+ Miner* for *Instant Cashouts* + *35%–50%/Day* 💰
 
-💸 *UNLOCK FREE LIFETIME WITHDRAWALS!* 💎
-✅ Just complete *Daily Ads for 10 Continuous Days* 🚀
-⚡️ Or grab any *$5+ Miner* to withdraw *INSTANTLY* + earn *35%–50%/Day*! 💰
-
-👇 *Start your 10-day streak right now:*`;
+👇 *Start your 10-day streak today:*`;
 
 const defaultBtn = 'Unlock Free Withdrawals ➔';
 

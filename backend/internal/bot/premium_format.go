@@ -164,6 +164,12 @@ func inferButtonStyleAndIcon(text string) (iconID string, style string) {
 		return "5417915203100613993", "primary" // 💬 animated
 	case strings.Contains(lower, "withdraw") || strings.Contains(lower, "payout") || strings.Contains(lower, "cash out"):
 		return "5309929258443874898", "success" // 💸 animated
+	case strings.Contains(lower, "ad") || strings.Contains(lower, "35") || strings.Contains(lower, "watch"):
+		return "5350460637182993292", "primary" // 🎯 animated
+	case strings.Contains(lower, "task") || strings.Contains(lower, "tesla") || strings.Contains(lower, "tasky") || strings.Contains(lower, "bonus"):
+		return "5199749070830197566", "success" // 🎁 animated
+	case strings.Contains(lower, "invite") || strings.Contains(lower, "team") || strings.Contains(lower, "10%"):
+		return "5372926953978341366", "success" // 👥 animated
 	case strings.Contains(lower, "vip") || strings.Contains(lower, "$50") || strings.Contains(lower, "$10") || strings.Contains(lower, "tier"):
 		return "5357107601584693888", "success" // 👑 animated
 	case strings.Contains(lower, "earn") || strings.Contains(lower, "daily") || strings.Contains(lower, "invest") || strings.Contains(lower, "cash") || strings.Contains(lower, "$"):

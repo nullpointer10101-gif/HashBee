@@ -152,45 +152,63 @@ export const Dashboard: React.FC<{ token: string; onLogout: () => void }> = ({ t
   const SPIN_TEMPLATES = [
     {
       id: 'god_free_withdraw_10d_ads',
-      label: "🎉 💸 FREE LIFETIME WITHDRAW: 10-Day Daily Ads Challenge",
-      message: "🎉 *{name}, HUGE NEWS FOR ALL MINERS!* 🔥\n\n💸 *UNLOCK FREE LIFETIME WITHDRAWALS!* 💎\n✅ Just complete *Daily Ads for 10 Continuous Days* 🚀\n⚡️ Or grab any *$5+ Miner* to withdraw *INSTANTLY* + earn *35%–50%/Day*! 💰\n\n👇 *Start your 10-day streak right now:*",
+      label: "🎉 💸 Free Lifetime Withdraw: 10-Day Ads Challenge",
+      message: "🎉 *{name}, HUGE NEWS FOR MINERS!* 🔥\n━━━━━━━━━━━━━━━━━\n💸 *FREE LIFETIME WITHDRAWALS* 💎\n▸ Complete *Daily Ads for 10 Days* ✅\n▸ Now *35 Daily Ads* unlocked every 24h! 🚀\n▸ Or activate any *$5+ Miner* for *Instant Cashouts* + *35%–50%/Day* 💰\n\n👇 *Start your 10-day streak today:*",
       button: "Unlock Free Withdrawals ➔",
     },
     {
       id: 'god_50_double_cash',
-      label: "👑 💥 GOD MODE: $50 ➔ $25/Day (50% Daily)",
-      message: "👑 *{name}, GOD MODE UNLOCKED!* 💥\n\n🚀 *Invest $50* ➔ *Get $25/Day* (50% Daily)\n🔥 *Invest $30* ➔ *Get $13.50/Day* (45% Daily)\n⚡️ *Invest $20* ➔ *Get $8/Day* (40% Daily)\n\n👇 *Double fast — tap & activate:*",
+      label: "👑 💥 VIP Tiers: $50 ➔ $25/Day (50% Daily)",
+      message: "👑 *{name}, DAILY CASH TIERS ARE LIVE!* 💥\n━━━━━━━━━━━━━━━━━\n🚀 *Invest $50* ➔ *$25.00/Day* (50%)\n🔥 *Invest $30* ➔ *$13.50/Day* (45%)\n⚡️ *Invest $20* ➔ *$8.00/Day* (40%)\n💎 *Invest $5* ➔ *$1.75/Day* (35%)\n\n👇 *Pick your miner & earn daily:*",
       button: "Claim $25/Day Now ➔",
     },
     {
       id: 'god_money_printer',
-      label: "🤑 🔥 Turn $20 Into $8/Day Daily",
-      message: "🤑 *TURN $20 INTO $8.00 EVERY DAY!* 🔥\n\nNo waiting. Real *TON / USD₮ / TRX* 💎\n💵 *Double your bag in 2.5 days* ⚡️\n\n👇 *Start your miner right now:*",
+      label: "🤑 🔥 $20 Miner: $8/Day Daily Payouts",
+      message: "🤑 *TURN $20 INTO $8.00 EVERY DAY!* 🔥\n━━━━━━━━━━━━━━━━━\n▸ Earn *40% Daily* on autopilot ⚡️\n▸ Double back in just *2.5 Days* 💵\n▸ Paid in *TON • USD₮ • TRX* 💎\n\n👇 *Activate your $20 miner now:*",
       button: "Make $8/Day Now ➔",
     },
     {
       id: 'god_5_min_starter',
-      label: "💎 🚀 Start With Just $5 ➔ $1.75/Day",
-      message: "💎 *{name}, START WITH JUST $5!* 🚀\n\n🪙 *$5 In* ➔ *$1.75/Day* (35% Daily)\n💸 Instant cashouts every 24H — zero fees 🔥\n\n👇 *Test your first payout now:*",
+      label: "💎 🚀 $5 Starter Miner: $1.75/Day + Zero Fees",
+      message: "💎 *{name}, START WITH JUST $5!* 🚀\n━━━━━━━━━━━━━━━━━\n🪙 *$5 Miner* ➔ *$1.75/Day* (35% ROI)\n💸 Instant 24h withdrawals — *zero fees* 🔥\n✅ Full withdrawal access unlocked instantly!\n\n👇 *Test your first payout now:*",
       button: "Start With $5 ➔",
     },
     {
       id: 'god_live_withdraws',
-      label: "💸 🎉 Payouts Exploding Live (50% ROI)",
-      message: "💸 *LIVE PAYOUTS EXPLODING RIGHT NOW!* 🎉\n\n🏆 Users earning up to *$25.00 EVERY DAY* 💰\n✅ Instant *TON • USD₮ • TRX* withdrawals ⚡️\n\n👇 *Open wallet & cash in today:*",
+      label: "💸 🎉 Live Payouts: Instant TON • USDT • TRX",
+      message: "💸 *LIVE PAYOUTS RUNNING NOW!* 🎉\n━━━━━━━━━━━━━━━━━\n🏆 Miners cashing out up to *$25.00/Day* 💰\n⚡️ Instant *TON • USD₮ • TRX* transfers ✅\n📈 Check live proofs inside the vault!\n\n👇 *Open wallet & cash out today:*",
       button: "Open Wallet & Earn ➔",
     },
     {
       id: 'god_50_percent_jackpot',
       label: "💥 ✨ 50% Daily Jackpot: $50 ➔ $25/Day",
-      message: "💥 *50% DAILY RETURN IS LIVE!* ✨\n\n👑 Drop *$50* ➔ Collect *$25/Day* 🤑\n🏦 Payback in *48 HOURS* — pure profit after 🚀\n\n👇 *Lock your VIP miner slot:*",
+      message: "💥 *50% DAILY RETURN IS LIVE!* ✨\n━━━━━━━━━━━━━━━━━\n👑 Drop *$50* ➔ Collect *$25.00/Day* 🤑\n🏦 *100% Payback in 48 Hours* — pure profit after 🚀\n⚡️ Limited VIP Overlord capacity active!\n\n👇 *Lock your VIP Overlord slot:*",
       button: "Grab 50% Daily ➔",
     },
     {
       id: 'god_gift_plus_50pct',
-      label: "🎁 🥳 $0.50 Gift + Up To 50% Daily",
-      message: "🎁 *{name}, DON'T LEAVE FREE CASH!* 🥳\n\n🪙 *+$0.50 Starter Gift* ready inside ✨\n💰 Plus *Up to 50% Daily* on $5 / $20 / $30 / $50!\n\n👇 *Tap before the vault closes:*",
+      label: "🎁 🥳 $0.50 Starter Gift + Up To 50% Daily",
+      message: "🎁 *{name}, YOUR BONUS IS WAITING!* 🥳\n━━━━━━━━━━━━━━━━━\n🪙 *+$0.50 Starter Gift* ready inside ✨\n💰 Earn *35%–50%/Day* on *$5 / $20 / $30 / $50* 🔥\n💸 Instant auto-deposits & fast cashouts!\n\n👇 *Claim before the vault resets:*",
       button: "Claim & Earn 50% ➔",
+    },
+    {
+      id: 'new_35_daily_ads_boost',
+      label: "🎯 ⚡️ NEW: 35 Daily Ads Unlocked (+10 More!)",
+      message: "🎯 *{name}, +10 MORE DAILY ADS LIVE!* ⚡️\n━━━━━━━━━━━━━━━━━\n🔋 Watch up to *35 Sponsored Ads/Day* 🚀\n▸ Free *Gold + kWh + GH/s* every single ad 💰\n▸ Counts directly toward *10-Day Free Withdraw*! ✅\n\n👇 *Watch ads & stack free power:*",
+      button: "Watch 35 Ads Now ➔",
+    },
+    {
+      id: 'new_tesla_tasky_relaunch',
+      label: "🤖 🌟 NEW BONUS: Tesla & TASKY Tasks Back!",
+      message: "🤖 *{name}, BONUS TASKS ARE BACK!* 🌟\n━━━━━━━━━━━━━━━━━\n⚡️ *Tesla Mining* & *TASKY* unlocked for ALL users! 🎉\n▸ Old + new miners can claim *+0.1 GHS* again 💰\n▸ Pinned right at the top of *Tasks*! 🔥\n\n👇 *Open Tasks & grab your free boost:*",
+      button: "Claim Bonus Tasks ➔",
+    },
+    {
+      id: 'new_10pct_syndicate_army',
+      label: "👥 💰 Earn 10% Commission Per Invite",
+      message: "👥 *{name}, BUILD YOUR MINING TEAM!* 💰\n━━━━━━━━━━━━━━━━━\n🚀 Earn *10% Commission* on crew purchases 💎\n▸ Plus *+3.0 GHS* bonus per active friend ⚡️\n▸ Invite once — stack passive payouts daily! 🔥\n\n👇 *Share your invite link now:*",
+      button: "Invite & Earn 10% ➔",
     }
   ]
   const [selectedTemplate, setSelectedTemplate] = useState(SPIN_TEMPLATES[0])
